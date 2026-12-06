@@ -144,7 +144,8 @@ def test_the_staged_search_equals_separate_fits(fold):
 
     from blastfrag.pooling import PooledRockFactor
 
-    rows = [b for b in fold.train if b.x50_m is not None and bf.has_absolute_geometry(b)]
+    split, _ = fold
+    rows = [b for b in split.train if b.x50_m is not None and bf.has_absolute_geometry(b)]
     pooled = PooledRockFactor().fit(rows)
     Z, r = SiteCentredResidual._training_table(pooled, rows)
     Zt = Z[:20]

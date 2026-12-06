@@ -96,6 +96,14 @@ class Arm(ABC):
             "router_in_sample": self.router_in_sample,
         }
 
+    def fit_summary(self) -> dict[str, object]:
+        """What the last ``fit`` chose or inferred, for a report: empty for an arm that chooses nothing.
+
+        An arm that selects a setting on its training rows (a kernel, a hyperparameter set) returns it
+        here, with a ``selection`` string the benchmark counts across the folds and draws.
+        """
+        return {}
+
     def fit(self, blasts: Sequence[Blast]) -> "Arm":
         """Train on a set of blasts. Closed-form arms ignore this and return themselves."""
         return self

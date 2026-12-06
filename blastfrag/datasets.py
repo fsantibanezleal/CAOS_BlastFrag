@@ -31,6 +31,8 @@ __all__ = [
     "DATASET_DIGEST",
     "compute_dataset_digest",
     "check_source_integrity",
+    "integrity_report",
+    "STAT_TOLERANCE_UNITS",
     "validate_blast",
     "envelope_report",
 ]
@@ -175,7 +177,7 @@ def _agrees_at_printed_precision(computed: float, printed: float, *, units: floa
 # So minima and maxima are gated EXACTLY, because they are facts read straight off the data tables
 # and any disagreement there is a transcription defect. Means and standard deviations get one full
 # last-digit unit, which is the measured inconsistency of the source itself and no more.
-_STAT_TOLERANCE_UNITS = {"min": 0.5, "max": 0.5, "mean": 1.0, "sd": 1.0}
+STAT_TOLERANCE_UNITS = {"min": 0.5, "max": 0.5, "mean": 1.0, "sd": 1.0}
 
 
 def compute_dataset_digest(blasts: Sequence[Blast]) -> str:
@@ -195,28 +197,18 @@ def compute_dataset_digest(blasts: Sequence[Blast]) -> str:
     return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()
 
 
-def check_source_integrity(blasts: Sequence[Blast], *, check_digest: bool = True) -> None:
-    """Vouch for the shipped corpus in two independent ways.
+def integrity_report(blasts: Sequence[Blast]) -> list[dict[str, object]]:
+    """The gate's comparison, one row per printed statistic: what the source prints, what the shipped rows
+    give, and what the gate allows.
 
-    First, reproduce the source paper's own descriptive statistics from the shipped rows. The paper
-    prints a minimum, maximum, mean and standard deviation per feature, and all four are recomputed
-    and compared at the precision they were printed to. A mismatch means the shipped file no longer
-    is the published table, which is exactly the failure this gate was written after finding: the
-    file's powder-factor maximum read 1.47 where the paper prints 1.26.
-
-    Second, compare a content digest against :data:`DATASET_DIGEST`. The statistics alone are a weak
-    detector for a single-cell change, because correcting one powder factor moves a mean over 97 rows
-    by less than a rounding step. The digest catches any change at all.
-
-    Together they answer two different questions: the statistics say the file still is the published
-    table, and the digest says it has not moved since it was corrected.
+    Each row has the ``feature``, the ``statistic`` (``min``, ``max``, ``mean`` or ``sd``), the ``printed``
+    value, the ``recomputed`` value, the ``allowance`` (in the units of the feature, one half or one unit of
+    the last printed digit, see :data:`STAT_TOLERANCE_UNITS`), the signed ``difference`` and whether it
+    ``agrees``. :func:`check_source_integrity` fails on exactly the rows that do not.
     """
     import math
 
-    if len(blasts) != 97:
-        raise ContractViolation(f"the training corpus is 97 blasts, got {len(blasts)}")
-
-    problems: list[str] = []
+    rows: list[dict[str, object]] = []
     for name, published in PUBLISHED_DESCRIPTIVE_STATS.items():
         values = [getattr(b, name) for b in blasts]
         n = len(values)
@@ -228,10 +220,49 @@ def check_source_integrity(blasts: Sequence[Blast], *, check_digest: bool = True
             ("mean", mean, published.mean),
             ("sd", sd, published.sd),
         ):
-            if not _agrees_at_printed_precision(got, want, units=_STAT_TOLERANCE_UNITS[label]):
-                problems.append(
-                    f"{name}.{label}: computed {got:.6f}, the source paper prints {want}"
-                )
+            units = STAT_TOLERANCE_UNITS[label]
+            allowance = units * (10.0 ** -_decimals(want))
+            rows.append(
+                {
+                    "feature": name,
+                    "statistic": label,
+                    "printed": want,
+                    "recomputed": got,
+                    "allowance": allowance,
+                    "allowance_units": units,
+                    "difference": got - want,
+                    "agrees": _agrees_at_printed_precision(got, want, units=units),
+                }
+            )
+    return rows
+
+
+def check_source_integrity(blasts: Sequence[Blast], *, check_digest: bool = True) -> None:
+    """Vouch for the shipped corpus in two independent ways.
+
+    First, reproduce the source paper's own descriptive statistics from the shipped rows. The paper
+    prints a minimum, maximum, mean and standard deviation per feature, and all four are recomputed
+    and compared at the precision they were printed to (:func:`integrity_report` returns that
+    comparison row by row). A mismatch means the shipped file no longer
+    is the published table, which is exactly the failure this gate was written after finding: the
+    file's powder-factor maximum read 1.47 where the paper prints 1.26.
+
+    Second, compare a content digest against :data:`DATASET_DIGEST`. The statistics alone are a weak
+    detector for a single-cell change, because correcting one powder factor moves a mean over 97 rows
+    by less than a rounding step. The digest catches any change at all.
+
+    Together they answer two different questions: the statistics say the file still is the published
+    table, and the digest says it has not moved since it was corrected.
+    """
+    if len(blasts) != 97:
+        raise ContractViolation(f"the training corpus is 97 blasts, got {len(blasts)}")
+
+    problems: list[str] = [
+        f"{row['feature']}.{row['statistic']}: computed {row['recomputed']:.6f}, the source paper prints "
+        f"{row['printed']}"
+        for row in integrity_report(blasts)
+        if not row["agrees"]
+    ]
 
     if check_digest:
         digest = compute_dataset_digest(blasts)
@@ -242,7 +273,9 @@ def check_source_integrity(blasts: Sequence[Blast], *, check_digest: bool = True
             )
 
     if problems:
-        raise ContractViolation("the shipped corpus failed its integrity gate:\n  " + "\n  ".join(problems))
+        raise ContractViolation(
+            "the shipped corpus failed its integrity gate:" + "".join("\n  " + p for p in problems)
+        )
 
 
 def load_training_corpus(*, verify: bool = True) -> list[Blast]:

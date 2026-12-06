@@ -238,7 +238,7 @@ class BenchmarkResult:
                         a.arm: {
                             "tier": a.tier,
                             "n_folds": a.n_folds,
-                            "score": a.score.as_dict(),
+                            "score": _json_safe(a.score.as_dict()),
                             "detail": _json_safe(a.detail),
                         }
                         for a in p.arms
@@ -661,7 +661,9 @@ def _criterion_on(grouped: ProtocolResult, support: str) -> dict[str, object] | 
     def r2(result: ArmResult) -> float | None:
         return result.detail["supports"][support]["score"]["r2_identity"]
 
-    learned = [r for r in grouped.arms if r.tier == "learned" and r2(r) is not None]
+    learned = [
+        r for r in grouped.arms if r.tier == "learned" and r.arm not in PROPOSED_ARMS and r2(r) is not None
+    ]
     null = next((r for r in grouped.arms if r.arm == "null"), None)
     if not learned or null is None or r2(null) is None:
         return None
@@ -699,6 +701,11 @@ def _verdict(
     if grouped is None:
         verdict["outcome"] = "not evaluated: no leave-one-site-out protocol was run"
         return verdict
+
+    # The proposed methods are judged by their own criteria, whatever arms the published criterion found.
+    proposed = _proposed_verdicts(grouped, added or {})
+    if proposed:
+        verdict["proposed_methods"] = proposed
 
     on = {support: _criterion_on(grouped, support) for support in SUPPORTS}
     if on["all"] is None:
@@ -770,7 +777,7 @@ def _verdict(
             "leave-one-site-out score over every blast"
         )
         learned_gaps = sorted(
-            gap for arm, gap in gaps.items() if arms[arm].tier == "learned"
+            gap for arm, gap in gaps.items() if arms[arm].tier == "learned" and arm not in PROPOSED_ARMS
         )
         if learned_gaps:
             mid = len(learned_gaps) // 2
@@ -804,15 +811,16 @@ def _verdict(
         verdict["published_random_split_figures"] = published
 
     verdict["outcome"] = _outcome(on, depends, verdict)
-    proposed = _proposed_verdicts(grouped, added or {})
-    if proposed:
-        verdict["proposed_methods"] = proposed
     return verdict
 
 
 # ---------------------------------------------------------------------------------------------
 # The two proposed methods: what they add beside the arms, and their declared kill criteria
 # ---------------------------------------------------------------------------------------------
+
+PROPOSED_ARMS: tuple[str, ...] = ("pooled-rock-factor", "site-centred-residual")
+"""The methods of this package. Each is judged by its own declared criterion (:mod:`blastfrag.criteria`), never
+by the criterion on the published learned predictors, whose arm set stays the published one."""
 
 TWIN_ARMS: tuple[str, ...] = ("kuznetsov-transfer", "pooled-rock-factor", "site-centred-residual")
 """The arms re-scored with the twin of each held-out site removed from training."""

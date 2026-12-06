@@ -154,3 +154,26 @@ def test_a_fraction_beyond_the_grid_is_flagged_and_strict_mode_refuses_it():
     with pytest.raises(ValueError, match="beyond the grid"):
         low.percentile_m(0.8, strict=True)
     assert low.reaches(0.5) and low.percentile_m(0.5, strict=True) < 1.0
+
+
+def test_the_published_learned_criterion_never_judges_a_proposed_method(result):
+    """The proposed methods have their own criteria; the criterion on the published learned predictors keeps
+    its published arm set, so its best arm and its protocol gap are never taken from a method of this package."""
+    from blastfrag.benchmark import PROPOSED_ARMS
+
+    verdict = result.verdict
+    assert verdict["best_learned_arm"] not in PROPOSED_ARMS
+    for support in verdict["supports"].values():
+        if support is not None:
+            assert support["best_learned_arm"] not in PROPOSED_ARMS
+
+
+def test_the_document_holds_no_non_finite_number(corpus):
+    """A constant predictor has no correlation (its Pearson r is undefined); the document writes null there,
+    so it dumps as strict JSON, as the product's bake requires."""
+    import json
+
+    document = run_benchmark(
+        corpus, {k: v for k, v in default_arms().items() if k in ("null", "kuznetsov")}, seed=0, n_repeats=2, n_boot=20, extensions=False
+    ).to_document()
+    json.dumps(document, allow_nan=False)

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import sys
 import time
@@ -22,6 +23,17 @@ for name in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUME
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import blastfrag as bf  # noqa: E402
+
+
+def non_finite_paths(node: object, path: str = "$") -> list[str]:
+    """Every JSON path whose value is a float that is not finite."""
+    if isinstance(node, float):
+        return [] if math.isfinite(node) else [path]
+    if isinstance(node, dict):
+        return [p for key, value in node.items() for p in non_finite_paths(value, f"{path}.{key}")]
+    if isinstance(node, (list, tuple)):
+        return [p for i, value in enumerate(node) for p in non_finite_paths(value, f"{path}[{i}]")]
+    return []
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -38,7 +50,18 @@ def main(argv: list[str] | None = None) -> int:
     result = bf.run_benchmark(corpus, bf.default_arms(), seed=args.seed, n_repeats=args.repeats, n_boot=args.boot)
     document = result.to_document()
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(document, sort_keys=True, indent=1, allow_nan=False) + "\n", encoding="utf-8")
+    try:
+        text = json.dumps(document, sort_keys=True, indent=1, allow_nan=False)
+    except ValueError:
+        # A non-finite number is a defect of the engine, not of the run: name every place it sits, and keep
+        # the computed document beside the output so an hours-long run is not lost to the encoder.
+        for path in non_finite_paths(document):
+            print(f"non-finite value at {path}", file=sys.stderr)
+        kept = args.out.with_suffix(".non-finite.json")
+        kept.write_text(json.dumps(document, sort_keys=True, indent=1) + "\n", encoding="utf-8")
+        print(f"kept the document with its non-finite values at {kept}", file=sys.stderr)
+        return 1
+    args.out.write_text(text + "\n", encoding="utf-8")
     print(
         f"wrote {args.out}: {time.perf_counter() - started:.1f} s wall, "
         f"{time.process_time() - cpu_started:.1f} s of processor time"

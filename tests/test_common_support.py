@@ -31,7 +31,7 @@ def arms():
 
 @pytest.fixture(scope="module")
 def result(corpus, arms):
-    return bf.run_benchmark(corpus, arms, n_repeats=5, n_boot=100)
+    return bf.run_benchmark(corpus, arms, n_repeats=5, n_boot=100, extensions=False)
 
 
 def test_every_draw_is_also_scored_on_the_rows_every_arm_answered(corpus, arms, result):

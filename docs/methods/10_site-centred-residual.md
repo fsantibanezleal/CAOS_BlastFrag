@@ -71,7 +71,18 @@ benchmark, so a reader sees whether the correction beat doing nothing inside the
 - the score on both row sets against the best Kuznetsov-family arm on the same blasts, with a site-resampled
   95 percent interval of the difference, and its declared kill criterion ([the kill criteria](11_kill-criteria.md)).
 
-## 5. Where it breaks
+## 5. Measured on the corpus (2026-12-06)
+
+Held out by site over the 91 resolvable blasts, the residual learner scores 0.200 (site-resampled 95 percent interval
+-1.14 to 0.58), against 0.352 for the capped Kuznetsov arm, the best of its family on the same blasts: a difference of
+-0.152 with interval -0.675 to 0.134. Its 90 percent intervals cover 0.923 of the held-out blasts. Under the random
+80/20 protocol its median draw scores 0.648, under the deduplicated protocol 0.749.
+
+Against its declared criterion it is **refuted** on both row sets: it is not 0.05 above the family's best arm and the
+interval of the difference includes zero. The finding is that the within-site design response is not learnable from
+ten sites with these inputs. Its score sits between the pooled anchor's 0.177 and the capped arm's 0.352, so the
+correction adds 0.023 over the anchor it starts from, and the anchor's gap to the published-factor line remains.
+## 6. Where it breaks
 
 - Ten sites give a few dozen centred design points per site; a correction that stays near zero is a legitimate
   outcome and the grid includes the settings that produce it.
@@ -79,12 +90,12 @@ benchmark, so a reader sees whether the correction beat doing nothing inside the
   pooled correction averages them.
 - The anchor error of a held-out site passes straight into the prediction; the learner cannot repair it.
 
-## 6. Using it on your own blasts
+## 7. Using it on your own blasts
 
 Fit on the corpus, then call `predict` on **all the planned blasts of a site together** so the site mean design
 is taken from them; `predict_one` centres a single blast on itself.
 
-## 7. References
+## 8. References
 
 - Friedman, J. H. (2001). Greedy function approximation: a gradient boosting machine. doi:10.1214/aos/1013203451
 - Hudaverdi, T., Kuzu, C. and Fowell, R. J. (2010). Analysis of blast fragmentation. doi:10.1002/nag.957

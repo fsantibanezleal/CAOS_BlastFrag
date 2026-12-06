@@ -108,7 +108,30 @@ reader sees how much of a result is the prior. `posterior_predictive_check` fits
 each site's observed mean $\bar d_j$ in its leave-site-out predictive mixture, reporting the probability
 integral value and whether it falls inside the 90 percent interval (Gelman et al. 1996, Statistica Sinica 6).
 
-## 5. Where it breaks
+## 5. Measured on the corpus (2026-12-06)
+
+Held out by site over the 91 blasts with resolvable geometry (variance explained about the identity line, metres;
+two runs byte-identical):
+
+| Revealed blasts k | Pooled score | Back-solved from k | Pooled median site abs log error | Back-solved | Pooled 90% coverage | Blasts scored |
+|---|---|---|---|---|---|---|
+| 0 | 0.177 | 0.298 (the transfer arm) | 0.324 | 0.308 | 0.912 | 91 |
+| 1 | 0.471 | 0.385 | 0.276 | 0.277 | 0.902 | 82 |
+| 2 | 0.531 | 0.502 | 0.232 | 0.241 | 0.904 | 73 |
+| 3 | 0.575 | 0.567 | 0.230 | 0.235 | 0.906 | 64 |
+| 5 | 0.594 | 0.595 | 0.218 | 0.219 | 0.913 | 46 |
+
+Scores at k of 1 and more are medians over 100 seeded draws; the 5th percentile of the pooled score at k = 1 is
+-0.243 against -1.160 for the back-solved factor, so pooling mostly removes the bad draws. The prior sweep moves the
+coverage from 0.879 (scale 0.25) to 0.934 (scale 2) and the k = 0 score by less than 0.002; the posterior mean of the
+between-site spread is 0.38 to 0.49 and of the within-site spread 0.307.
+
+Against its declared criterion the method is **refuted**: coverage 0.912 passes (floor 0.80) and the k = 3 gain over
+the transfer arm at k = 0 is 0.078 (needed 0.05), but the k = 0 score of 0.177 is below the floor of 0.278. The
+transfer arm's line runs through rock factors recovered from the source paper's published predictions; this model
+infers each site's factor from the measured sizes, and those factors follow `ln E` less closely, so its line
+transfers worse to a site it has not seen.
+## 6. Where it breaks
 
 - With nine sites the between-site spread $\tau$ is weakly identified; the prior sweep shows how far the answer
   moves with it.
@@ -118,7 +141,7 @@ integral value and whether it falls inside the 90 percent interval (Gelman et al
 - The intervals are for the site's rock factor and the blast scatter; they are not for an error in the
   reconstructed geometry.
 
-## 6. Using it on your own blasts
+## 7. Using it on your own blasts
 
 ```python
 import blastfrag as bf
@@ -129,7 +152,7 @@ prediction = arm.predict_one(blast)          # x50_m, interval_90_m and a distri
 A blast needs the seven inputs and resolvable absolute geometry (a hole diameter). Passing the blasts you
 have already measured at the new site together with the corpus gives that site its own posterior.
 
-## 7. References
+## 8. References
 
 - Hudaverdi, T., Kuzu, C. and Fowell, R. J. (2010). Analysis of blast fragmentation. doi:10.1002/nag.957
 - Gelman, A. (2006). Prior distributions for variance parameters in hierarchical models. doi:10.1214/06-BA117A

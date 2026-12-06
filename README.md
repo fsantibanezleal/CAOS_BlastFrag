@@ -125,8 +125,47 @@ source's protocol and held out by site ([the learned rung](docs/methods/06_learn
 
 Pin BLAS to one thread for these runs (`OPENBLAS_NUM_THREADS=1`, likewise `OMP_` and `MKL_`). The
 network's matrices are tiny, and on a loaded machine a multi-threaded BLAS spends its time spinning:
-one fit at width 15 took more than six minutes against 1.9 s on one thread (2026-10-05). On one
-thread the default benchmark takes about three minutes and the width sweep about two.
+one fit at width 15 took more than six minutes against 1.9 s on one thread (2026-10-05). With the four arms of 0.5.0 and their extensions the
+default benchmark takes 1,506 s of processor time on one thread (25 minutes; 2026-12-06); the width sweep about two.
+
+## Two methods of this package, and two published interval methods
+
+0.5.0 adds two methods that attack the site level, where 83.8 percent of the variance of `ln x50` lies, and judges
+each by a kill criterion declared as data and pinned by hash before the scored run
+([the criteria](docs/methods/11_kill-criteria.md)):
+
+- **`pooled-rock-factor`** ([method](docs/methods/09_pooled-rock-factor.md)): the Kuznetsov rock factor of each site
+  partially pooled toward a line in `ln E`, with exact Bayesian inference (closed-form Gaussian conditionals and a
+  declared 81 by 81 quadrature over the two spreads), a predictive distribution for a mine the model has not seen,
+  and a k-shot curve for how many measured blasts calibrate it.
+- **`site-centred-residual`** ([method](docs/methods/10_site-centred-residual.md)): a monotone boosted correction of
+  the design response, on inputs centred within each site, added to the pooled anchor.
+- **`gaussian-process`** (Gao et al. 2018) and **`quantile-boosting`** (the quantile method of Wang et al. 2026,
+  with scikit-learn's quantile loss): two published predictors that also give an interval
+  ([interval arms](docs/methods/12_interval-arms.md)).
+
+Held out by site (91 resolvable blasts, variance explained about the identity line in metres; 2026-12-06):
+
+| Arm | Score | 90% interval coverage |
+|---|---|---|
+| `kuznetsov-capped` | 0.352 | |
+| `kuznetsov-transfer` | 0.298 | |
+| `site-centred-residual` | 0.200 | 0.923 |
+| `pooled-rock-factor`, no blast of the site | 0.177 | 0.912 |
+| `quantile-boosting` (median) | 0.028 (0.049 over all 97) | 0.758 |
+| `gaussian-process` | -0.075 | 0.868 |
+
+Both methods of this package are refuted by their criteria. The pooled rock factor's intervals are calibrated
+(coverage 0.912, 0.879 to 0.934 across a four-fold sweep of the prior on the between-site spread) and three measured
+blasts cut the median site's absolute log error from 0.308 to 0.230, but with no blast of the site its point
+prediction (0.177) falls below the floor of 0.278: the line it learns from the rock factors the measured sizes imply
+transfers worse than the line through the factors recovered from the published predictions. With one measured blast
+it scores 0.471 against 0.385 for the factor back-solved from that blast alone. The residual learner scores 0.152
+below the best Kuznetsov arm (interval -0.675 to 0.134): the within-site design response is not learnable from ten
+sites. With quantile boosting added, the median of a published learned predictor is positive over all 97 blasts and
+0.266 above the null, so the criterion on the published learned predictors is met as written on both row sets; its
+interval spans zero and the null's held-out predictions are anti-correlated with the measurements, so the margin
+overstates the skill.
 
 ## Running a fitted arm elsewhere
 

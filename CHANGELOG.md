@@ -2,6 +2,24 @@
 
 All notable changes to this project. Format follows Keep a Changelog; newest on top.
 
+## [0.05.001] - 2026-12-07
+
+A fix to the portable reader of quantile boosting.
+
+### Fixed
+
+- `predict_portable` rounds the standardised input of a `quantile-boosting` document to 32 bits before it walks the
+  trees, as scikit-learn does and as the reader already did for the forest and the other tree arms
+  (`docs/data/03_portable-export.md`, rule 1). Before, an input just above a threshold whose 32-bit rounding is at or
+  below it went the other way: 4 of 3,828 fixtures of the four 0.5.0 arms in Fragmenta's bake differed from the fitted
+  model, the largest by 2.2 percent (Akdaglar Ad13, 0.18976 against 0.18563). The fitted arms, the exported documents
+  and every score are unchanged.
+
+### Added
+
+- `tests/test_export.py::test_the_quantile_reader_compares_32_bit_inputs_like_scikit_learn`: a planted input just above a
+  threshold that the fitted model sends left; red before the fix.
+
 ## [0.05.000] - 2026-12-06
 
 Two methods of this package that attack the site level, two published interval methods, the kill criteria of the

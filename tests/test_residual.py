@@ -140,9 +140,8 @@ def test_the_modulus_enters_only_through_the_anchor(corpus, fold):
 
 def test_the_staged_search_equals_separate_fits(fold):
     """One fit per family of settings and its staged predictions give what a fit per grid point would."""
-    from blastfrag.residual import HYPERPARAMETER_GRID, _grid_predictions, _hgb
-
     from blastfrag.pooling import PooledRockFactor
+    from blastfrag.residual import HYPERPARAMETER_GRID, _grid_predictions, _hgb
 
     split, _ = fold
     rows = [b for b in split.train if b.x50_m is not None and bf.has_absolute_geometry(b)]

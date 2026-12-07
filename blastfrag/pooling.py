@@ -38,9 +38,9 @@ from typing import Sequence
 
 import numpy as np
 
+from .classical import kuznetsov_x50_m
 from .distributions import GaussianMixture
 from .geometry import GeometryUnavailable, has_absolute_geometry, reconstruct_pattern
-from .classical import kuznetsov_x50_m
 from .models import Arm
 from .types import Blast, Prediction
 
@@ -140,6 +140,7 @@ def site_data(blasts: Sequence[Blast]) -> list[SiteData]:
 # The closed forms, batched over the cells of the grid
 # ---------------------------------------------------------------------------------------------
 
+
 def _design_matrix(sites: Sequence[SiteData]) -> np.ndarray:
     return np.array([[1.0, s.lnE] for s in sites])
 
@@ -164,9 +165,13 @@ def _log_marginal(sites: Sequence[SiteData], tau: np.ndarray, sigma: np.ndarray)
     b = np.einsum("gj,ja->ga", y[None, :] / v, X)
     M = np.eye(2)[None] + PRIOR_AB_SD**2 * a
     det_M = M[:, 0, 0] * M[:, 1, 1] - M[:, 0, 1] * M[:, 1, 0]
-    inv_b = np.stack(
-        [M[:, 1, 1] * b[:, 0] - M[:, 0, 1] * b[:, 1], -M[:, 1, 0] * b[:, 0] + M[:, 0, 0] * b[:, 1]], axis=1
-    ) / det_M[:, None]
+    inv_b = (
+        np.stack(
+            [M[:, 1, 1] * b[:, 0] - M[:, 0, 1] * b[:, 1], -M[:, 1, 0] * b[:, 0] + M[:, 0, 0] * b[:, 1]],
+            axis=1,
+        )
+        / det_M[:, None]
+    )
     logdet = np.log(v).sum(axis=1) + np.log(det_M)
     quad = (y[None, :] ** 2 / v).sum(axis=1) - PRIOR_AB_SD**2 * (b * inv_b).sum(axis=1)
     within = (
@@ -205,16 +210,26 @@ class PooledPosterior:
         self.sites = list(sites)
         self.s_tau, self.s_sigma = s_tau, s_sigma
         lo, hi = GRID_RANGE
-        taus = np.exp(np.linspace(math.log(lo), math.log(hi), grid_n)) if tau_grid is None else np.asarray(tau_grid, float)
-        sigmas = np.exp(np.linspace(math.log(lo), math.log(hi), grid_n)) if sigma_grid is None else np.asarray(sigma_grid, float)
+        taus = (
+            np.exp(np.linspace(math.log(lo), math.log(hi), grid_n))
+            if tau_grid is None
+            else np.asarray(tau_grid, float)
+        )
+        sigmas = (
+            np.exp(np.linspace(math.log(lo), math.log(hi), grid_n))
+            if sigma_grid is None
+            else np.asarray(sigma_grid, float)
+        )
         self.grid_n = len(taus)
         tau, sigma = (a.ravel() for a in np.meshgrid(taus, sigmas, indexing="ij"))
 
         # log weight = log likelihood + log half-normal prior + log of the Jacobian of the log spacing
         log_w = (
             _log_marginal(self.sites, tau, sigma)
-            - tau**2 / (2.0 * s_tau**2) + np.log(tau)
-            - sigma**2 / (2.0 * s_sigma**2) + np.log(sigma)
+            - tau**2 / (2.0 * s_tau**2)
+            + np.log(tau)
+            - sigma**2 / (2.0 * s_sigma**2)
+            + np.log(sigma)
         )
         log_w -= log_w.max()
         w = np.exp(log_w)
@@ -294,6 +309,7 @@ def fit_posterior(sites: Sequence[SiteData], **kwargs) -> PooledPosterior:
 # ---------------------------------------------------------------------------------------------
 # The arm
 # ---------------------------------------------------------------------------------------------
+
 
 class PooledRockFactor(Arm):
     """The Kuznetsov equation with a partially pooled rock factor, and a predictive distribution.
@@ -418,6 +434,7 @@ class PooledRockFactor(Arm):
 # The k-shot calibration curve, the prior sweep and the posterior predictive check
 # ---------------------------------------------------------------------------------------------
 
+
 def _resolvable(blasts: Sequence[Blast]) -> list[Blast]:
     return [b for b in blasts if b.x50_m is not None and has_absolute_geometry(b)]
 
@@ -429,9 +446,7 @@ def _summary(values: Sequence[float | None]) -> float | None:
     return quantile(kept, 0.5) if kept else None
 
 
-def _comparator_predictions(
-    remaining: Sequence[Blast], revealed: Sequence[Blast]
-) -> list[Prediction]:
+def _comparator_predictions(remaining: Sequence[Blast], revealed: Sequence[Blast]) -> list[Prediction]:
     """The same equation with the rock factor back-solved from the revealed blasts alone, no pooling."""
     log_a = float(np.mean([math.log(b.x50_m) - design_term(b) for b in revealed]))  # type: ignore[arg-type]
     return [
@@ -548,8 +563,16 @@ def k_shot_curve(
             }
         by_k.append(row)
         median_site_mae[str(k)] = {
-            "pooled": _summary([v["pooled_mae_log"] for s in sites if (v := per_site[s].get(str(k))) and not v["skipped"]]),
-            "comparator": _summary([v["comparator_mae_log"] for s in sites if (v := per_site[s].get(str(k))) and not v["skipped"]]),
+            "pooled": _summary(
+                [v["pooled_mae_log"] for s in sites if (v := per_site[s].get(str(k))) and not v["skipped"]]
+            ),
+            "comparator": _summary(
+                [
+                    v["comparator_mae_log"]
+                    for s in sites
+                    if (v := per_site[s].get(str(k))) and not v["skipped"]
+                ]
+            ),
             "n_sites": len(sites) - len(skipped),
         }
     return {

@@ -48,9 +48,14 @@ def test_the_existing_criterion_is_data_beside_its_sentence():
 
 # -- the pooled verdict --------------------------------------------------------------------------
 
+
 def _pooled(**kw):
     base = dict(
-        k0_score=0.30, transfer_score=0.298, coverage_90=0.88, k3_median_site_mae=0.20, transfer_k0_median_site_mae=0.30
+        k0_score=0.30,
+        transfer_score=0.298,
+        coverage_90=0.88,
+        k3_median_site_mae=0.20,
+        transfer_k0_median_site_mae=0.30,
     )
     return criteria.evaluate_pooled(**{**base, **kw})
 
@@ -81,34 +86,50 @@ def test_the_k_three_clause_needs_the_full_improvement():
 
 # -- the residual verdict ------------------------------------------------------------------------
 
+
 def _support(diff, interval):
-    return {"score": 0.4, "best_family_score": 0.4 - diff, "best_family_arm": "kuznetsov-capped",
-            "difference": diff, "interval_95": interval}
+    return {
+        "score": 0.4,
+        "best_family_score": 0.4 - diff,
+        "best_family_arm": "kuznetsov-capped",
+        "difference": diff,
+        "interval_95": interval,
+    }
 
 
 def test_a_tie_with_the_family_is_refuted_and_named():
-    v = criteria.evaluate_residual({"all": _support(0.01, [-0.1, 0.12]), "geometry": _support(0.01, [-0.1, 0.12])})
+    v = criteria.evaluate_residual(
+        {"all": _support(0.01, [-0.1, 0.12]), "geometry": _support(0.01, [-0.1, 0.12])}
+    )
     assert v["verdict"] == "refuted"
     assert v["finding"] == "the within-site response is not learnable from ten sites"
 
 
 def test_a_clear_margin_is_not_refuted():
-    v = criteria.evaluate_residual({"all": _support(0.09, [0.02, 0.15]), "geometry": _support(0.09, [0.02, 0.15])})
+    v = criteria.evaluate_residual(
+        {"all": _support(0.09, [0.02, 0.15]), "geometry": _support(0.09, [0.02, 0.15])}
+    )
     assert v["verdict"] == "not refuted" and v["finding"] is None
 
 
 def test_a_verdict_that_differs_by_row_set_says_so():
-    v = criteria.evaluate_residual({"all": _support(0.09, [0.02, 0.15]), "geometry": _support(0.01, [-0.1, 0.12])})
+    v = criteria.evaluate_residual(
+        {"all": _support(0.09, [0.02, 0.15]), "geometry": _support(0.01, [-0.1, 0.12])}
+    )
     assert v["verdict"] == "depends on the row set"
 
 
 def test_a_margin_met_with_an_interval_through_zero_is_not_refuted():
-    v = criteria.evaluate_residual({"all": _support(0.06, [-0.05, 0.2]), "geometry": _support(0.06, [-0.05, 0.2])})
+    v = criteria.evaluate_residual(
+        {"all": _support(0.06, [-0.05, 0.2]), "geometry": _support(0.06, [-0.05, 0.2])}
+    )
     assert v["verdict"] == "not refuted"
 
 
 def test_a_significantly_worse_arm_is_read_as_worse_not_as_a_tie():
-    v = criteria.evaluate_residual({"all": _support(-0.2, [-0.3, -0.1]), "geometry": _support(-0.2, [-0.3, -0.1])})
+    v = criteria.evaluate_residual(
+        {"all": _support(-0.2, [-0.3, -0.1]), "geometry": _support(-0.2, [-0.3, -0.1])}
+    )
     assert "worse" in v["supports"]["all"]["reading"]
 
 

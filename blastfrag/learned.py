@@ -580,11 +580,11 @@ QUANTILE_ALPHAS: tuple[float, ...] = (0.05, 0.5, 0.95)
 def _gp_kernel(name: str):
     """One of the five kernels, each with a learned noise level so the interval is for a new blast."""
     from sklearn.gaussian_process.kernels import (
+        RBF,
         ConstantKernel,
         DotProduct,
         Matern,
         RationalQuadratic,
-        RBF,
         WhiteKernel,
     )
 
@@ -680,7 +680,8 @@ class GaussianProcess(_SklearnArm):
                 model = _fit_gp(kernel, X[train], y[train])
                 mean, std = model.predict(X[valid], return_std=True)
                 std = np.maximum(std, 1e-9)
-                total += float(np.sum(-0.5 * np.log(2 * math.pi * std**2) - 0.5 * ((y[valid] - mean) / std) ** 2))
+                log_density = -0.5 * np.log(2 * math.pi * std**2) - 0.5 * ((y[valid] - mean) / std) ** 2
+                total += float(np.sum(log_density))
                 count += len(valid)
             scores[kernel] = total / count
         self.kernel_scores = scores

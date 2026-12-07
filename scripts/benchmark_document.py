@@ -47,7 +47,9 @@ def main(argv: list[str] | None = None) -> int:
     started = time.perf_counter()
     cpu_started = time.process_time()
     corpus = bf.load_training_corpus()
-    result = bf.run_benchmark(corpus, bf.default_arms(), seed=args.seed, n_repeats=args.repeats, n_boot=args.boot)
+    result = bf.run_benchmark(
+        corpus, bf.default_arms(), seed=args.seed, n_repeats=args.repeats, n_boot=args.boot
+    )
     document = result.to_document()
     args.out.parent.mkdir(parents=True, exist_ok=True)
     try:

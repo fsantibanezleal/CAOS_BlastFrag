@@ -22,11 +22,11 @@ from blastfrag.pooling import (
     PRIOR_AB_SD,
     PooledRockFactor,
     SiteData,
+    _log_marginal,
     design_term,
     fit_posterior,
     k_shot_curve,
     leave_one_site_out_predictions,
-    _log_marginal,
     log_marginal_likelihood,
     posterior_predictive_check,
     prior_sensitivity,
@@ -47,7 +47,11 @@ def _sites():
     out = []
     for name, (lnE, d) in RAW.items():
         d = np.asarray(d)
-        out.append(SiteData(name=name, n=len(d), mean=float(d.mean()), ss=float(((d - d.mean()) ** 2).sum()), lnE=lnE))
+        out.append(
+            SiteData(
+                name=name, n=len(d), mean=float(d.mean()), ss=float(((d - d.mean()) ** 2).sum()), lnE=lnE
+            )
+        )
     return out
 
 
@@ -136,8 +140,10 @@ def test_the_marginal_over_the_spreads_matches_direct_numerical_integration():
     taus, sigmas = (g.ravel() for g in np.meshgrid(axis, axis, indexing="ij"))
     logs = (
         _log_marginal(sites, taus, sigmas)
-        - taus**2 / (2 * s_tau**2) - sigmas**2 / (2 * s_sigma**2)
-        + np.log(taus) + np.log(sigmas)
+        - taus**2 / (2 * s_tau**2)
+        - sigmas**2 / (2 * s_sigma**2)
+        + np.log(taus)
+        + np.log(sigmas)
     ).reshape(len(axis), len(axis))
     taus, sigmas = axis, axis
     shift = logs.max()
@@ -168,6 +174,7 @@ def test_two_fits_are_identical():
 # ---------------------------------------------------------------------------------------------
 # The arm on the corpus
 # ---------------------------------------------------------------------------------------------
+
 
 @pytest.fixture(scope="module")
 def corpus():
@@ -256,6 +263,7 @@ def test_a_thin_site_is_reported(corpus):
 # The k-shot curve, the prior sweep, the posterior predictive check
 # ---------------------------------------------------------------------------------------------
 
+
 @pytest.fixture(scope="module")
 def curve(corpus):
     return k_shot_curve(corpus, ks=(0, 1, 3), n_draws=4, seed=7)
@@ -304,7 +312,9 @@ def test_the_prior_sensitivity_covers_the_declared_values(corpus):
     result = prior_sensitivity(corpus, s_taus=(0.25, 2.0))
     assert [row["s_tau"] for row in result] == [0.25, 2.0]
     for row in result:
-        assert {"r2_identity_geometry", "coverage_90", "posterior_mean_tau", "posterior_mean_sigma"} <= set(row)
+        assert {"r2_identity_geometry", "coverage_90", "posterior_mean_tau", "posterior_mean_sigma"} <= set(
+            row
+        )
 
 
 def test_the_posterior_predictive_check_has_a_row_per_site(corpus):

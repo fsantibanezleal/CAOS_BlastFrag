@@ -459,7 +459,9 @@ def _score_grouped(
             p.blast_id: list(p.interval_90_m) for p in predictions if p.interval_90_m is not None
         }
     if summaries:
-        detail["fit_summaries"] = {s.detail.get("held_out_site", s.protocol): summary for s, summary in summaries}
+        detail["fit_summaries"] = {
+            s.detail.get("held_out_site", s.protocol): summary for s, summary in summaries
+        }
         detail["selection_counts"] = _selection_counts(summaries)
     return ArmResult(
         arm=name,
@@ -819,7 +821,8 @@ def _verdict(
 # ---------------------------------------------------------------------------------------------
 
 PROPOSED_ARMS: tuple[str, ...] = ("pooled-rock-factor", "site-centred-residual")
-"""The methods of this package. Each is judged by its own declared criterion (:mod:`blastfrag.criteria`), never
+"""The methods of this package. Each is judged by its own declared criterion (:mod:`blastfrag.criteria`),
+never
 by the criterion on the published learned predictors, whose arm set stays the published one."""
 
 TWIN_ARMS: tuple[str, ...] = ("kuznetsov-transfer", "pooled-rock-factor", "site-centred-residual")
@@ -931,7 +934,12 @@ def _extensions(
         plain = grouped.by_arm()
         for name in twin_names:
             run = _score_grouped(
-                name, arms[name], splits, "leave-one-site-out-twin-excluded", n_boot=n_boot, boot_seed=boot_seed
+                name,
+                arms[name],
+                splits,
+                "leave-one-site-out-twin-excluded",
+                n_boot=n_boot,
+                boot_seed=boot_seed,
             )
             twin["arms"][name] = {  # type: ignore[index]
                 **_plain(run.detail),
@@ -1000,7 +1008,10 @@ def _pooled_statement(v: dict) -> str:
         f"{c['k3_gain']['value']:.3f} (needed {c['k3_gain']['floor']:.2f})."
     ]
     if v["verdict"] == "partial":
-        parts.append("The intervals are calibrated and the point score holds, but three blasts did not measurably help.")
+        parts.append(
+            "The intervals are calibrated and the point score holds, "
+            "but three blasts did not measurably help."
+        )
     return " ".join(parts)
 
 

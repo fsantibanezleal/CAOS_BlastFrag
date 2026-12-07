@@ -144,7 +144,8 @@ def export_arm(arm: Arm, *, engine_version: str | None = None) -> dict[str, obje
     Supported: the published network, both support-vector variants, the random forest, gradient
     boosting, the stacking ensemble, the refitted power law, the transfer form of the Kuznetsov
     equation, the partially pooled rock factor, the site-centred residual learner, the Gaussian process
-    and the quantile boosting. Raises :class:`PortableError` for anything else or for an arm that was never fitted.
+    and the quantile boosting. Raises :class:`PortableError` for anything else or for an arm that was never
+    fitted.
     """
     from . import __version__
     from .learned import (
@@ -299,7 +300,9 @@ def export_arm(arm: Arm, *, engine_version: str | None = None) -> dict[str, obje
                 }
                 for a, m in arm.models.items()
             },
-            "output": "exp of the median level is the point; the outer levels, sorted, are the 90 percent interval",
+            "output": (
+                "exp of the median level is the point; the outer levels, sorted, are the 90 percent interval"
+            ),
         }
 
     raise PortableError(f"{arm.name} has no portable form")
@@ -347,7 +350,9 @@ def _hgb_trees(model) -> list[dict[str, list]]:
             {
                 "left": left,
                 "right": right,
-                "feature": [int(f) if not leaf else -1 for f, leaf in zip(nodes["feature_idx"], nodes["is_leaf"])],
+                "feature": [
+                    int(f) if not leaf else -1 for f, leaf in zip(nodes["feature_idx"], nodes["is_leaf"])
+                ],
                 "t": [
                     float(v) if not leaf else float(val)
                     for v, val, leaf in zip(nodes["num_threshold"], nodes["value"], nodes["is_leaf"])
@@ -363,7 +368,10 @@ def _gbr_tree(tree) -> dict[str, list]:
         "left": left,
         "right": [int(v) for v in tree.children_right],
         "feature": [int(f) if left[i] != -1 else -1 for i, f in enumerate(tree.feature)],
-        "t": [float(tree.threshold[i]) if left[i] != -1 else float(tree.value[i][0][0]) for i in range(len(left))],
+        "t": [
+            float(tree.threshold[i]) if left[i] != -1 else float(tree.value[i][0][0])
+            for i in range(len(left))
+        ],
     }
 
 
@@ -448,7 +456,9 @@ def _logistic(v: float) -> float:
 
 
 def _mixture_cdf(weights, means, sds, x: float) -> float:
-    return sum(w * 0.5 * (1.0 + math.erf((x - m) / (s * math.sqrt(2.0)))) for w, m, s in zip(weights, means, sds))
+    return sum(
+        w * 0.5 * (1.0 + math.erf((x - m) / (s * math.sqrt(2.0)))) for w, m, s in zip(weights, means, sds)
+    )
 
 
 def _mixture_median(weights, means, sds, steps: int = 56) -> float:
@@ -544,11 +554,14 @@ def predict_portable(
         return math.exp(rf["intercept"] + rf["slope"] * math.log(x[FEATURES.index("E_GPa")])), None
 
     if kind == "pooled-rock-factor":
-        return math.exp(_pooled_new_site(document, math.log(x[FEATURES.index("E_GPa")]), blast_noise=True)), None
+        log_e = math.log(x[FEATURES.index("E_GPa")])
+        return math.exp(_pooled_new_site(document, log_e, blast_noise=True)), None
 
     if kind == "site-centred-residual":
         if site_mean is None:
-            return None, "the site-centred residual needs site_mean, the mean design of the site's planned blasts"
+            return None, (
+                "the site-centred residual needs site_mean, the mean design of the site's planned blasts"
+            )
         by_name = dict(zip(FEATURES, x))
         z = [by_name[name] - m for name, m in zip(document["inputs"], site_mean)]
         correction = document["baseline"] + sum(_walk_hgb(t, z) for t in document["trees"])
@@ -559,7 +572,8 @@ def predict_portable(
         mean, sd = document["standardise"]["mean"], document["standardise"]["sd"]
         z = [(v - m) / (s if s > 0 else 1.0) for v, m, s in zip(x, mean, sd)]
         total = sum(
-            a * _gp_kernel_value(document["kernel"], z, row) for a, row in zip(document["alpha"], document["x_train"])
+            a * _gp_kernel_value(document["kernel"], z, row)
+            for a, row in zip(document["alpha"], document["x_train"])
         )
         value = math.exp(total * document["y_std"] + document["y_mean"])
         return _plausible(document, value)

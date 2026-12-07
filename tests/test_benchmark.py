@@ -35,7 +35,9 @@ pytest.importorskip("xgboost")
 def result():
     # Few draws and few resamples keep this module to seconds; the grouped protocol, which carries
     # every leave-one-site-out figure, does not depend on either.
-    return run_benchmark(bf.load_training_corpus(), default_arms(), seed=0, n_repeats=5, n_boot=300, extensions=False)
+    return run_benchmark(
+        bf.load_training_corpus(), default_arms(), seed=0, n_repeats=5, n_boot=300, extensions=False
+    )
 
 
 def grouped(result, arm, support="all"):
@@ -252,7 +254,9 @@ def test_the_published_holdout_reproduction_runs_and_ranks_as_recorded():
 
 @pytest.fixture(scope="module")
 def repeated():
-    return run_benchmark(bf.load_training_corpus(), default_arms(), seed=0, n_repeats=100, n_boot=0, extensions=False)
+    return run_benchmark(
+        bf.load_training_corpus(), default_arms(), seed=0, n_repeats=100, n_boot=0, extensions=False
+    )
 
 
 @pytest.mark.slow

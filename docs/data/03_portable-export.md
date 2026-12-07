@@ -14,7 +14,7 @@ Every document carries:
 |---|---|
 | `schema` | `blastfrag.portable/v1` |
 | `arm` | the arm's name |
-| `kind` | `network`, `svr`, `forest`, `xgboost`, `stacking`, `power-law` or `kuznetsov-transfer` |
+| `kind` | `network`, `svr`, `forest`, `xgboost`, `stacking`, `power-law`, `kuznetsov-transfer`, `pooled-rock-factor`, `site-centred-residual`, `gaussian-process` or `quantile-boosting` |
 | `engine_version` | the package version that fitted it |
 | `features` | the input order, always the seven corpus features |
 | `plausible_x50_m` | `[0.001, 3.0]`; a prediction outside it is an abstention |
@@ -39,6 +39,22 @@ and, by kind:
 - **power-law**: the router and, per group, the intercept and seven exponents.
 - **kuznetsov-transfer**: the fitted line $\ln A = a + b\ln E$; the reader returns the rock factor,
   because the mean-size equation needs absolute geometry the seven ratios do not carry.
+
+- **pooled-rock-factor**: the grid posterior of a site with no data, as arrays per retained cell: `weights`,
+  `tau`, `sigma`, `beta_mean` (the line $(a, b)$) and `beta_cov`. For the modulus $E$ the reader forms the
+  Gaussian mixture of $d$ with mean $a + b\ln E$ and variance $x^\top S x + \tau^2 + \sigma^2$, takes its median by
+  56 bisection steps and returns the rock factor $\exp(\text{median})$; the consumer multiplies it by its own
+  Kuznetsov size at $A = 1$. A site seen in training is not carried.
+- **site-centred-residual**: the same grid (`anchor`) for the site level, the six centred `inputs`, their `signs`,
+  the `baseline` and each histogram-boosting tree as four arrays (the walk goes left when the input is at most
+  `t`, in 64-bit floats). The reader needs `site_mean`, the mean of the six inputs over the planned blasts of the
+  site, and declines without it; it returns $\exp(\text{anchor} + \text{correction})$ as a rock factor.
+- **gaussian-process**: the standardisation, the kernel (`name` and its fitted `scale` and shape), the `noise`,
+  the training inputs, $\boldsymbol\alpha$, and the target's mean and deviation; the reader returns
+  $\exp(\mathbf k_*^\top\boldsymbol\alpha\,s_y + m_y)$. The interval is not carried.
+- **quantile-boosting**: the standardisation and, per level, the initial value, the learning rate and every tree
+  as four arrays; the reader returns the exponential of the median level's sum. The outer levels are carried for a
+  reader that wants the interval.
 
 ## 2. Matching the libraries to the last bit
 

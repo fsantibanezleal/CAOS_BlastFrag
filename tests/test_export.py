@@ -99,3 +99,65 @@ def test_f32_matches_ieee_single_precision():
     assert f32(0.1) == 0.10000000149011612
     assert f32(1.0) == 1.0
     assert math.isinf(f32(1e39))
+
+
+# ---------------------------------------------------------------------------------------------
+# The four arms added in 0.5.0
+# ---------------------------------------------------------------------------------------------
+
+def _held_out(corpus, site="Murgul"):
+    return [b for b in corpus if b.site != site], [b for b in corpus if b.site == site]
+
+
+def test_the_pooled_rock_factor_round_trips_for_a_site_with_no_data(corpus):
+    from blastfrag.pooling import PooledRockFactor
+
+    train, held = _held_out(corpus)
+    arm = PooledRockFactor().fit(train)
+    document = json.loads(json.dumps(export_arm(arm)))
+    assert document["kind"] == "pooled-rock-factor"
+    blast = next(b for b in held if b.x50_m is not None)
+    value, reason = predict_portable(document, blast)
+    assert reason is None
+    expected = arm.predict_one(blast).detail["rock_factor_median"]
+    assert value == pytest.approx(expected, rel=1e-9)
+
+
+@pytest.mark.trains
+def test_the_site_centred_residual_round_trips_and_needs_the_site_mean(corpus):
+    from blastfrag.residual import SiteCentredResidual
+
+    train, held = _held_out(corpus)
+    arm = SiteCentredResidual().fit(train)
+    document = json.loads(json.dumps(export_arm(arm)))
+    assert document["kind"] == "site-centred-residual"
+    assert document["signs"] == [1, 1, 1, 0, -1, 0]
+    predictions = arm.predict(held)
+    mean = SiteCentredResidual._site_means(held)["Murgul"]
+    checked = 0
+    for blast, prediction in zip(held, predictions):
+        if prediction.abstained:
+            continue
+        value, reason = predict_portable(document, blast, site_mean=mean)
+        assert reason is None
+        d = prediction.detail
+        assert value == pytest.approx(math.exp(d["anchor"] + d["correction"]), rel=1e-9)
+        checked += 1
+    assert checked > 0
+    value, reason = predict_portable(document, held[0])
+    assert value is None and "site_mean" in reason
+
+
+@pytest.mark.trains
+@pytest.mark.parametrize("name", ["gaussian-process", "quantile-boosting"])
+def test_the_interval_arms_round_trip(corpus, every_blast, name):
+    pytest.importorskip("sklearn")
+    arm = bf.default_arms()[name]().fit(corpus)
+    document = export_arm(arm)
+    assert document["kind"] == name
+    _agree(arm, document, every_blast, rel=1e-9)
+
+
+def test_the_transfer_note_does_not_use_the_internal_tier_name(corpus):
+    document = export_arm(KuznetsovTransfer().fit(corpus))
+    assert "classical" not in document["note"].lower()

@@ -35,7 +35,7 @@ pytest.importorskip("xgboost")
 def result():
     # Few draws and few resamples keep this module to seconds; the grouped protocol, which carries
     # every leave-one-site-out figure, does not depend on either.
-    return run_benchmark(bf.load_training_corpus(), default_arms(), seed=0, n_repeats=5, n_boot=300)
+    return run_benchmark(bf.load_training_corpus(), default_arms(), seed=0, n_repeats=5, n_boot=300, extensions=False)
 
 
 def grouped(result, arm, support="all"):
@@ -68,17 +68,25 @@ def test_the_verdict_depends_on_which_rows_are_scored(result):
     verdict = result.verdict
     on_all, on_geometry = verdict["supports"]["all"], verdict["supports"]["geometry"]
     assert on_all["n_blasts"] == 97 and on_geometry["n_blasts"] == 91
-    # Gradient boosting and the stacked model it dominates (see the learned tests) tie to the third
-    # decimal, so which of the two leads a support is not the finding; their level is.
-    assert on_all["best_learned_arm"] == "xgboost"
+    # Over the arms of 0.4.0 the finding stands: gradient boosting is below zero over all 97 blasts and
+    # above it over the 91 resolvable ones. Gradient boosting and the stacked model it dominates tie to
+    # the third decimal, so which of the two leads a support is not the finding; their level is.
+    xgb = grouped(result, "xgboost", "all")["score"]["r2_identity"]
+    xgb_geo = grouped(result, "xgboost", "geometry")["score"]["r2_identity"]
+    assert xgb == pytest.approx(-0.034, abs=0.005) and xgb_geo == pytest.approx(0.034, abs=0.005)
     assert on_geometry["best_learned_arm"] in {"xgboost", "stacking"}
-    assert on_all["best_learned_r2_identity"] == pytest.approx(-0.034, abs=0.005)
     assert on_geometry["best_learned_r2_identity"] == pytest.approx(0.034, abs=0.005)
-    assert on_all["generalises_across_sites"] is False
+    # 0.5.0 adds quantile gradient boosting (Wang et al. 2026), whose median is the best published learned
+    # predictor over all 97 blasts: positive, and more than 0.10 above the null, so the criterion as
+    # written is met on both row sets and no longer depends on the row set. Its interval still spans zero.
+    assert on_all["best_learned_arm"] == "quantile-boosting"
+    assert on_all["best_learned_r2_identity"] == pytest.approx(0.049, abs=0.005)
+    assert on_all["best_learned_interval_95"][0] < 0.0 < on_all["best_learned_interval_95"][1]
+    assert on_all["generalises_across_sites"] is True
     assert on_geometry["generalises_across_sites"] is True
-    assert verdict["depends_on_support"] is True
+    assert verdict["depends_on_support"] is False
     assert verdict["sites_outside_geometry_support"] == ["Miami"]
-    assert verdict["outcome"].startswith("THE VERDICT DEPENDS ON THE ROW SET")
+    assert verdict["outcome"].startswith("The learned tier generalises across sites")
 
 
 def test_no_arm_fitted_without_the_corpus_has_an_interval_above_zero(result):
@@ -119,7 +127,11 @@ def test_in_sample_arms_are_reported_apart_from_the_arms_that_transfer(result):
     assert "all 97 blasts" in in_sample["published-regression"][2]
     positive = dict(verdict["arms_with_positive_variance_explained_across_sites"])
     assert "published-regression" not in positive
-    assert set(positive) == {"kuznetsov", "kuznetsov-transfer", "kuznetsov-capped"}
+    # 0.5.0: the two proposed arms and the median of quantile gradient boosting are positive too.
+    assert set(positive) == {
+        "kuznetsov", "kuznetsov-transfer", "kuznetsov-capped",
+        "quantile-boosting", "pooled-rock-factor", "site-centred-residual",
+    }
     assert result.provenance["group-discriminant"]["in_sample_corpus"] is True
     assert result.provenance["refitted-regression"]["router_in_sample"] is True
     assert result.provenance["published-neural-net"]["router_in_sample"] is True
@@ -240,7 +252,7 @@ def test_the_published_holdout_reproduction_runs_and_ranks_as_recorded():
 
 @pytest.fixture(scope="module")
 def repeated():
-    return run_benchmark(bf.load_training_corpus(), default_arms(), seed=0, n_repeats=100, n_boot=0)
+    return run_benchmark(bf.load_training_corpus(), default_arms(), seed=0, n_repeats=100, n_boot=0, extensions=False)
 
 
 @pytest.mark.slow

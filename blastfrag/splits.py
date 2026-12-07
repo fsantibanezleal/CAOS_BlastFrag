@@ -27,6 +27,8 @@ __all__ = [
     "repeated_random_splits",
     "repeated_deduplicated_splits",
     "leave_one_site_out",
+    "leave_one_site_out_twin_excluded",
+    "TWIN_SITES",
     "all_protocols",
     "assert_no_leakage",
     "duplicate_groups",
@@ -209,6 +211,55 @@ def leave_one_site_out(blasts: Sequence[Blast]) -> Iterator[Split]:
         assert_no_leakage(split, allow_duplicate_features=False)
         if {b.site for b in split.train} & {site}:
             raise LeakageError(f"{split.protocol}: the held-out site appears in training")
+        yield split
+
+
+#: Campaigns that share a rock-mass description, so that holding one out leaves the other as a near copy.
+TWIN_SITES: dict[str, str] = {"Reocin": "Reocin-UG", "Reocin-UG": "Reocin"}
+"""Reocin and Reocin-UG share a Young modulus of 45 GPa; whether they are one mine is not stated by any
+source held for this work. The sensitivity run below removes the twin from training whichever one is held
+out, so a score that leans on the near-copy would drop."""
+
+
+def leave_one_site_out_twin_excluded(
+    blasts: Sequence[Blast], twins: dict[str, str] | None = None
+) -> Iterator[Split]:
+    """Leave one site out, also removing that site's twin from the training rows.
+
+    The same folds as :func:`leave_one_site_out`, except that where a held-out site has a twin
+    (:data:`TWIN_SITES`) the twin's rows leave the training set too. The twin's rows are not scored in
+    that fold. This is the sensitivity run named ``twin-excluded``; it is reported beside, and never
+    instead of, the plain protocol.
+    """
+    twins = TWIN_SITES if twins is None else twins
+    by_site: dict[str, list[Blast]] = {}
+    for blast in blasts:
+        by_site.setdefault(blast.site, []).append(blast)
+
+    for site in sorted(by_site):
+        removed = {site} | ({twins[site]} if site in twins else set())
+        test = by_site[site]
+        train = [b for b in blasts if b.site not in removed]
+        if not train or not test:
+            continue
+        split = Split(
+            protocol=f"leave-out-{site}-twin-excluded",
+            train=tuple(train),
+            test=tuple(test),
+            seed=None,
+            note=(
+                f"{len(test)} blasts from {site} held out"
+                + (f" and the twin {twins[site]} removed from training" if site in twins else "; no twin")
+            ),
+            detail={
+                "held_out_site": site,
+                "excluded_sites": sorted(removed - {site}),
+                "n_sites_in_train": len({b.site for b in train}),
+            },
+        )
+        assert_no_leakage(split, allow_duplicate_features=False)
+        if {b.site for b in split.train} & removed:
+            raise LeakageError(f"{split.protocol}: a removed site appears in training")
         yield split
 
 

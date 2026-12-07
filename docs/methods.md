@@ -16,6 +16,13 @@ the model fails, and records anything the source did not print.
 7. [The transfer rung](methods/07_transfer.md), the classical equation with a rock factor that uses
    nothing from the target site.
 8. [Diagnostics](methods/08_diagnostics.md), the outlier screen and two views of feature importance.
+9. [The partially pooled rock factor](methods/09_pooled-rock-factor.md), a method of this package: the rock
+   factor of each site pooled toward a line in Young's modulus, exact inference, and how many measured blasts
+   calibrate a new mine.
+10. [The site-centred residual learner](methods/10_site-centred-residual.md), a method of this package: a monotone
+    correction of the design response on inputs centred within each site.
+11. [The kill criteria](methods/11_kill-criteria.md) of the two methods, declared as data before the run.
+12. [Interval arms](methods/12_interval-arms.md), Gaussian process regression and quantile gradient boosting.
 
 ## The ladder at a glance
 
@@ -38,9 +45,15 @@ blast, with the site-resampled 95 percent interval. Random: the median of 100 ra
 | random forest | learned | training rows | 0.749 | -0.231 (-2.78 to 0.38) |
 | gradient boosting | learned | training rows | 0.704 | -0.034 (-2.23 to 0.42) |
 | stacking ensemble | learned | training rows | 0.703 | -0.035 (-2.25 to 0.42) |
+| Gaussian process regression | learned | training rows | 0.626 | -0.026 (-0.87 to 0.17) |
+| quantile gradient boosting, median | learned | training rows | 0.728 | 0.049 (-1.45 to 0.49) |
+| partially pooled rock factor, no blast of the site | this package | training sites only | 0.622 | 0.177 (-1.18 to 0.56) |
+| site-centred residual learner | this package | training sites only | 0.648 | 0.200 (-1.14 to 0.58) |
 
 Apart from the in-sample regression, no interval excludes zero: ten sites do not separate any of these
-arms from predicting the corpus mean, or from each other.
+arms from predicting the corpus mean, or from each other. The two methods of this package are refuted by
+their declared criteria (2026-12-06); the pooled rock factor's intervals are calibrated (coverage 0.912) and
+its k-shot curve is in [its page](methods/09_pooled-rock-factor.md).
 
 ## Not implemented, and why
 

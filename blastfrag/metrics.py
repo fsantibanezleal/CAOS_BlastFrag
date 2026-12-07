@@ -23,6 +23,8 @@ __all__ = [
     "score",
     "null_model_score",
     "bootstrap_interval",
+    "bootstrap_difference_interval",
+    "distribution_score",
     "worst_rows",
     "quantile",
     "summarise_draws",
@@ -266,6 +268,117 @@ def bootstrap_interval(
     if len(draws) < n_boot // 10:
         raise ValueError(f"only {len(draws)} of {n_boot} bootstrap draws were scoreable")
 
+    tail = (1.0 - level) / 2.0
+    return point, quantile(draws, tail), quantile(draws, 1.0 - tail)
+
+
+def distribution_score(
+    blasts: Sequence[Blast], predictions: Sequence[Prediction], *, level: float = 0.90
+) -> dict[str, object]:
+    """The scores of an arm that returns an interval or a distribution, beside variance explained.
+
+    Every figure is named for what it is. ``r2_identity`` is the product's metric (variance explained about
+    the identity line, metres); ``r2_ln`` is the same on ``ln x50``; ``mae_log`` the mean absolute error of
+    ``ln x50``. ``coverage_90`` is the share of scored blasts whose measured size lies inside the
+    prediction's 90 percent interval, ``mean_log_width_90`` the mean of ``ln(hi / lo)``, and ``crps_ln``
+    the mean continuous ranked probability score of the predictive distribution of ``ln x50`` at the
+    measurement. Each of the last three is ``None`` where no scored prediction carries what it needs, and
+    the count of those that do is ``n_with_interval`` and ``n_with_distribution``. ``level`` only labels the
+    interval the predictions already carry.
+    """
+    measured, predicted, scored, abstained = _paired(blasts, predictions)
+    by_id = {p.blast_id: p for p in predictions}
+    n = len(measured)
+    base = score(blasts, predictions)
+    out: dict[str, object] = {
+        "level": level,
+        "n_scored": n,
+        "n_abstained": len(abstained),
+        "r2_identity": base.r2_identity,
+        "r2_ln": None,
+        "mae_log": None,
+        "coverage_90": None,
+        "mean_log_width_90": None,
+        "crps_ln": None,
+        "n_with_interval": 0,
+        "n_with_distribution": 0,
+    }
+    if n == 0:
+        return out
+    log_m = [math.log(m) for m in measured]
+    log_p = [math.log(p) for p in predicted]
+    out["mae_log"] = sum(abs(a - b) for a, b in zip(log_m, log_p)) / n
+    if n >= 2:
+        mean = sum(log_m) / n
+        var = sum((a - mean) ** 2 for a in log_m)
+        out["r2_ln"] = 1.0 - sum((a - b) ** 2 for a, b in zip(log_m, log_p)) / var if var > 0 else None
+    inside: list[bool] = []
+    widths: list[float] = []
+    crps: list[float] = []
+    for blast in blasts:
+        prediction = by_id.get(blast.blast_id)
+        if prediction is None or prediction.abstained or blast.x50_m is None:
+            continue
+        if prediction.interval_90_m is not None:
+            lo, hi = prediction.interval_90_m
+            inside.append(lo <= blast.x50_m <= hi)
+            widths.append(math.log(hi / lo))
+        if prediction.distribution is not None:
+            crps.append(prediction.distribution.crps(math.log(blast.x50_m)))  # type: ignore[attr-defined]
+    if inside:
+        out["coverage_90"] = sum(inside) / len(inside)
+        out["mean_log_width_90"] = sum(widths) / len(widths)
+        out["n_with_interval"] = len(inside)
+    if crps:
+        out["crps_ln"] = sum(crps) / len(crps)
+        out["n_with_distribution"] = len(crps)
+    return out
+
+
+def bootstrap_difference_interval(
+    blasts: Sequence[Blast],
+    predictions_a: Sequence[Prediction],
+    predictions_b: Sequence[Prediction],
+    statistic: str = "r2_identity",
+    *,
+    n_boot: int = 2000,
+    level: float = 0.95,
+    seed: int = 0,
+) -> tuple[float, float, float]:
+    """Point difference ``a - b`` of a statistic on the blasts both arms answered, with a site interval.
+
+    The sites are resampled with replacement, as in :func:`bootstrap_interval`, and both arms are
+    re-scored on each resample, so the interval is for the DIFFERENCE and keeps the correlation between the
+    two arms' errors on the same blasts. Returns ``(point, low, high)``.
+    """
+    import random
+
+    by_a = {p.blast_id: p for p in predictions_a}
+    by_b = {p.blast_id: p for p in predictions_b}
+    rows = [
+        b
+        for b in blasts
+        if b.x50_m is not None and not by_a[b.blast_id].abstained and not by_b[b.blast_id].abstained
+    ]
+    if len(rows) < 2:
+        raise ValueError("fewer than two blasts answered by both arms")
+    point = getattr(score(rows, predictions_a), statistic) - getattr(score(rows, predictions_b), statistic)
+    by_site: dict[str, list[Blast]] = {}
+    for blast in rows:
+        by_site.setdefault(blast.site, []).append(blast)
+    groups = list(by_site.values())
+    rng = random.Random(seed)
+    draws: list[float] = []
+    for _ in range(n_boot):
+        sample: list[Blast] = []
+        for _ in range(len(groups)):
+            sample.extend(rng.choice(groups))
+        va = getattr(score(sample, predictions_a), statistic)
+        vb = getattr(score(sample, predictions_b), statistic)
+        if va is not None and vb is not None and not math.isnan(va) and not math.isnan(vb):
+            draws.append(va - vb)
+    if len(draws) < n_boot // 10:
+        raise ValueError(f"only {len(draws)} of {n_boot} bootstrap draws were scoreable")
     tail = (1.0 - level) / 2.0
     return point, quantile(draws, tail), quantile(draws, 1.0 - tail)
 

@@ -209,3 +209,46 @@ def test_envelope_report_covers_every_feature():
     for name, stats in report.items():
         assert stats["envelope_coverage"] == pytest.approx(1.0, abs=1e-9), name
         assert stats["n_outside_envelope"] == 0, name
+
+
+# ---------------------------------------------------------------------------------------------
+# BL-055: the integrity gate's per-statistic comparison is public
+# ---------------------------------------------------------------------------------------------
+
+def test_the_integrity_report_has_a_row_per_printed_statistic():
+    from blastfrag.datasets import PUBLISHED_DESCRIPTIVE_STATS, integrity_report
+
+    rows = integrity_report(bf.load_training_corpus())
+    assert len(rows) == 4 * len(PUBLISHED_DESCRIPTIVE_STATS)
+    assert {r["statistic"] for r in rows} == {"min", "max", "mean", "sd"}
+    for r in rows:
+        assert {"feature", "statistic", "printed", "recomputed", "allowance", "difference", "agrees"} <= set(r)
+        assert r["agrees"] is True
+
+
+def test_the_integrity_report_carries_the_gates_own_allowance():
+    from blastfrag.datasets import integrity_report
+
+    rows = {(r["feature"], r["statistic"]): r for r in integrity_report(bf.load_training_corpus())}
+    # powder-factor sd is printed 0.236 and recomputes to 0.2355: one last-digit unit (0.001) is allowed
+    sd = rows[("Pf_kg_m3", "sd")]
+    assert sd["printed"] == 0.236 and sd["allowance"] == pytest.approx(0.001)
+    assert abs(sd["recomputed"] - 0.235455) < 1e-6
+    # a printed minimum is gated at half a last-digit unit
+    assert rows[("E_GPa", "min")]["allowance"] == pytest.approx(0.005)
+
+
+def test_the_gate_uses_the_report():
+    import dataclasses
+
+    from blastfrag.datasets import ContractViolation, integrity_report
+
+    blasts = bf.load_training_corpus()
+    broken = [dataclasses.replace(b, Pf_kg_m3=1.47) if b.blast_id == blasts[0].blast_id else b for b in blasts]
+    failing = [r for r in integrity_report(broken) if not r["agrees"]]
+    assert failing, "the report must flag the same defect the gate rejects"
+    with pytest.raises(ContractViolation):
+        check_source_integrity(broken)
+    assert {(r["feature"], r["statistic"]) for r in failing} == {
+        (r["feature"], r["statistic"]) for r in integrity_report(broken) if not r["agrees"]
+    }

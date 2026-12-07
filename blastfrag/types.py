@@ -9,6 +9,7 @@ burden in order to run on ratio-only data would produce a plausible number from 
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Literal, Sequence
 
@@ -160,6 +161,11 @@ class Prediction:
     extrapolated: bool = False
     group: Group | None = None
     detail: dict = field(default_factory=dict)
+    interval_90_m: tuple[float, float] | None = None
+    """The central 90 percent predictive interval in metres, for an arm that returns one."""
+    distribution: object | None = None
+    """The predictive distribution of ``ln x50`` (a :class:`blastfrag.distributions.GaussianMixture`),
+    for an arm whose predictive distribution is known in full."""
 
     @property
     def abstained(self) -> bool:
@@ -213,13 +219,27 @@ class SizeDistribution:
                 return ys[i - 1] + t * (ys[i] - ys[i - 1])
         return ys[-1]
 
-    def percentile_m(self, fraction: float) -> float:
-        """The mesh size passing a given fraction, for example 0.8 for the P80."""
+    def reaches(self, fraction: float) -> bool:
+        """Whether the curve passes ``fraction`` somewhere on its sieve grid."""
+        return fraction < self.passing[-1] or math.isclose(fraction, self.passing[-1], abs_tol=1e-12)
+
+    def percentile_m(self, fraction: float, *, strict: bool = False) -> float:
+        """The mesh size passing a given fraction, for example 0.8 for the P80.
+
+        A fraction the curve never reaches on its grid is returned as the last grid size, which is a cap
+        and not a percentile (the P80 of a low-uniformity blast, for one). With ``strict=True`` that case
+        raises instead, and :meth:`reaches` says beforehand whether it will.
+        """
         import math
 
         if not 0.0 < fraction < 1.0:
             raise ValueError(f"fraction must lie strictly inside (0, 1), got {fraction}")
         xs, ys = list(self.sizes_m), list(self.passing)
+        if strict and not self.reaches(fraction):
+            raise ValueError(
+                f"{self.method}: the curve passes at most {ys[-1]:.4f} up to {xs[-1]:g} m, so the "
+                f"{fraction:.0%} size is beyond the grid and not a percentile"
+            )
         if fraction <= ys[0]:
             return xs[0]
         if fraction >= ys[-1]:

@@ -3,8 +3,9 @@
 ADR-0075 asks for this document before the code. **For everything up to 0.3.0 it was written afterwards, on
 2026-10-05**, from the code, the tests and the research dossiers that preceded them, and it says so: each
 retroactive requirement names the test that already held it, and its convergence was checked by running that
-test, not assumed. The three features of 0.4.0 (the in-situ cap, the network width sweep, common support) were
-designed here first, in `features/`, before their code.
+test, not assumed. The three features of 0.4.0 (the in-situ cap, the network width sweep, common support) and the five of 0.5.0
+(the partially pooled rock factor, the site-centred residual learner, kill criteria as data, the two published
+interval arms, the public integrity report) were designed here first, in `features/`, before their code.
 
 ## Problem and non-goals
 
@@ -38,14 +39,17 @@ Non-goals, each something a reader could reasonably assume:
   JSON with its input order, walked by a dependency-free reference (`predict_portable`) exactly for the trees and
   to 1e-12 for the network and the kernels.
 - **Benchmark** (`blastfrag/benchmark.py`): `BenchmarkResult` with every arm under every protocol, the verdict on
-  the declared criterion, the dataset digest and each arm's provenance.
+  the declared criterion, the dataset digest and each arm's provenance. Since 0.5.0 its document
+  (`to_document`) has schema `blastfrag.benchmark/v3.1`, additive over v3: `extensions` and
+  `verdict["proposed_methods"]` are new, every v3 field keeps its place.
+- **Kill criteria** (`blastfrag/criteria.py`): data pinned by SHA-256, applied by the benchmark.
 
 ## Lanes
 
 A library has no web lane of its own; it declares what its consumers may run where.
 
-- **Offline**: fitting the learned arms and the benchmark (191 s for the default 100 draws with BLAS pinned to one
-  thread, measured on 2026-10-05, and about two minutes more for the network width sweep; see Risks). Never in CI
+- **Offline**: fitting the learned arms and the benchmark (191 s for the 0.4.0 default of 100 draws with BLAS pinned to
+  one thread, measured on 2026-10-05; the 0.5.0 measurement is in the changelog, and about two minutes more for the network width sweep; see Risks). Never in CI
   (ADR-0074): CI runs the numpy-only tests.
 - **Live in a consumer's browser**: the closed forms, which a consumer ports and holds to the engine by a parity
   test, and every learned arm through the portable export.
@@ -66,6 +70,9 @@ One acceptance criterion per method, each held by a named test in `features/ladd
 | Published and refitted regressions | Hudaverdi et al. 2010 Eqs. 9 and 10 | the published one beats its own papers' tables; the refit refuses too few rows |
 | Published network | Kulatilake et al. 2012 | it reproduces most hold-out rows closely, clamps to its target range, and its width choice is reported (0.4.0) |
 | Support vector, forest, boosting, stacking | Amoako et al. 2022; Sui et al. 2025 | they use the published parameters; the stack trains its meta-learner on in-sample predictions |
+| Partially pooled rock factor (0.5.0) | a method of this package; Kuznetsov equation | exact against brute force, no leakage, calibrated intervals; kill criterion `POOLED_KILL` |
+| Site-centred residual learner (0.5.0) | a method of this package | signs follow the equation, no site identifier in its inputs; kill criterion `RESIDUAL_KILL` |
+| Gaussian process, quantile boosting (0.5.0) | Gao et al. 2018; Wang et al. 2026 | five kernels chosen without the held-out site; three ordered levels |
 | Null and oracle | controls | they bracket every protocol |
 
 ## Cases
@@ -105,12 +112,28 @@ is the CI job that installs the core alone and runs the full integrity and recon
   generalising across sites only if the best learned arm's variance explained under leave-one-site-out is both
   positive and at least 0.10 above the null's. Its positivity half was added after the first run declared success
   for an arm worse than a constant; the text has not changed since.
+- **The two proposed methods' criteria** (0.5.0), declared as data in `blastfrag/criteria.py` and pinned by
+  SHA-256 (`tests/test_criteria.py`), evaluated by the benchmark whatever the result:
+  - the partially pooled rock factor is refuted if its zero-shot score is more than 0.02 below the transfer arm's,
+    or its 90 percent intervals cover less than 0.80, or three revealed blasts do not lower the median site's
+    absolute log error by 0.05 against the transfer arm's zero-shot median (the last alone is "partial");
+  - the site-centred residual learner is refuted if, on both row sets, it is not 0.05 above the best
+    Kuznetsov-family arm and the site-resampled 95 percent interval of the difference includes zero.
 - **A verdict that rests on one row set**: every grouped score is reported on both supports, and a verdict that
   differs between them says so.
 - **A single lucky split**: the random protocols are repeated and reported as a spread.
 - **Thread oversubscription.** On a loaded machine multi-threaded BLAS spins on the network's tiny matrices: one
   fit at width 15 took more than six minutes against 1.9 s single-threaded (2026-10-05). Consumers pin BLAS to one
   thread for a bake.
+
+## Tradeoffs
+
+| Decision | Chosen | Rejected | Why |
+|---|---|---|---|
+| Posterior of the pooled rock factor | exact grid quadrature over the two spreads, Gaussian conditionals in closed form | MCMC (Hamiltonian Monte Carlo) | two unknowns after the conditionals are integrated; deterministic, no dependency, no seed, bounded time, tested against a closed form |
+| Prior on the spreads | half-normal, scale 1.0 and 0.5, swept at 0.25, 0.5, 1 and 2 | flat or inverse-gamma | weakly informative with few groups (Gelman 2006); the sweep shows how much the answer is the prior |
+| Learner on the residual | monotone histogram gradient boosting on centred inputs | a neural network or a free forest | signs follow from the equation; a small model suits ten sites |
+| Interval for the comparators | the published method as written (Gaussian process, quantile boosting) | a tuned model | a comparator tuned on ten sites would not be the published method |
 
 ## ADR fit
 

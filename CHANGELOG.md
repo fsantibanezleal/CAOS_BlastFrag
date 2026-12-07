@@ -2,6 +2,50 @@
 
 All notable changes to this project. Format follows Keep a Changelog; newest on top.
 
+## [0.05.000] - 2026-12-06
+
+Two methods of this package that attack the site level, two published interval methods, the kill criteria of the
+two methods declared as data before the scored run, and three items left open by 0.4.0.
+
+### Added
+
+- `pooled-rock-factor` (`blastfrag/pooling.py`): the Kuznetsov rock factor of each site partially pooled toward a
+  line in `ln E`, `theta_j ~ N(a + b ln E_j, tau^2)`, with exact inference: closed-form Gaussian conditionals given
+  the two spreads and a declared 81 by 81 log-spaced quadrature over them (numpy only, deterministic across
+  machines). A predictive mixture for a site the model has not seen, a k-shot curve (k in 0, 1, 2, 3, 5; 100 seeded
+  draws) against the factor back-solved from the same k blasts, a prior sweep over the scale of the between-site
+  spread, a leave-site-out posterior predictive check, a twin-excluded run for Reocin and Reocin-UG.
+- `site-centred-residual` (`blastfrag/residual.py`): a monotone `HistGradientBoostingRegressor` on the six inputs
+  other than E, centred within each site, added to the pooled anchor; monotone signs derived from the Kuznetsov
+  equation; hyperparameters from a 12-point grid by nested leave-one-site-out.
+- `gaussian-process` (Gao et al. 2018; kernel chosen among five by nested site-grouped cross-validation) and
+  `quantile-boosting` (the quantile method of Wang et al. 2026 with scikit-learn's quantile loss), with the coverage
+  of their 90 percent intervals.
+- `blastfrag/criteria.py`: the kill criteria of the two methods as data, each pinned by the SHA-256 of its canonical
+  form (BL-056); the benchmark margin is the named constant `KILL_MARGIN_OVER_NULL`.
+- `integrity_report(blasts)`: per printed statistic of the corpus gate, the printed value, the recomputed value and
+  the allowance (BL-055).
+- Benchmark document schema `blastfrag.benchmark/v3.1`, additive: `extensions` and `verdict["proposed_methods"]`; a
+  v3 reader still reads it. `scripts/benchmark_document.py` writes it as strict JSON.
+- Portable export of the four new arms.
+
+### Results (held out by site, 2026-12-06, two runs byte-identical, 1,506 s of processor time on one thread)
+
+- Both methods of this package are refuted by their criteria. The pooled rock factor scores 0.177 with no blast of
+  the site (floor 0.278); its 90 percent intervals cover 0.912 of the held-out blasts and three measured blasts cut
+  the median site's absolute log error from 0.308 to 0.230 (gain 0.078, needed 0.05). The residual learner scores
+  0.200 against 0.352 for `kuznetsov-capped` (difference interval -0.675 to 0.134).
+- Quantile boosting's median scores 0.049 over all 97 blasts, 0.266 above the null: the criterion on the published
+  learned predictors is met as written on both row sets and no longer depends on the row set. Its interval spans
+  zero. Every arm of 0.4.0 keeps its numbers.
+
+### Changed
+
+- The criterion on the published learned predictors keeps the published arm set; the methods of this package are
+  judged only by their own criteria.
+- The outcome sentence and the transfer arm's reason name the methods (BL-061).
+- A constant predictor's undefined Pearson correlation is written as null in the document (it was NaN, which strict
+  JSON refuses).
 ## [0.04.000] - 2026-10-05
 
 Three gaps the 0.3.0 audit left open, each designed before its code in the new design document, and that

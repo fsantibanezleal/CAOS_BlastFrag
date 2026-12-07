@@ -511,11 +511,11 @@ def _gp_kernel_value(spec: Mapping, a: Sequence[float], b: Sequence[float]) -> f
     raise PortableError(f"unsupported kernel {name!r}")
 
 
-def _walk_gbr(tree: Mapping, z: Sequence[float]) -> float:
+def _walk_gbr(tree: Mapping, z32: Sequence[float]) -> float:
     left, right, feature, t = tree["left"], tree["right"], tree["feature"], tree["t"]
     node = 0
     while left[node] != -1:
-        node = left[node] if z[feature[node]] <= t[node] else right[node]
+        node = left[node] if z32[feature[node]] <= t[node] else right[node]
     return t[node]
 
 
@@ -581,8 +581,9 @@ def predict_portable(
     if kind == "quantile-boosting":
         mean, sd = document["standardise"]["mean"], document["standardise"]["sd"]
         z = [(v - m) / (s if s > 0 else 1.0) for v, m, s in zip(x, mean, sd)]
+        z32 = [f32(v) for v in z]  # scikit-learn compares 32-bit inputs with the 64-bit thresholds
         median = document["models"][str(0.5)]
-        ln = median["init"] + median["learning_rate"] * sum(_walk_gbr(t, z) for t in median["trees"])
+        ln = median["init"] + median["learning_rate"] * sum(_walk_gbr(t, z32) for t in median["trees"])
         return _plausible(document, math.exp(ln))
 
     if kind == "power-law":

@@ -161,3 +161,25 @@ def test_the_interval_arms_round_trip(corpus, every_blast, name):
 def test_the_transfer_note_does_not_use_the_internal_tier_name(corpus):
     document = export_arm(KuznetsovTransfer().fit(corpus))
     assert "classical" not in document["note"].lower()
+
+
+def test_the_quantile_reader_compares_32_bit_inputs_like_scikit_learn():
+    """scikit-learn casts the input to 32 bits before it compares it with a tree's 64-bit threshold.
+    An input just above a threshold whose 32-bit rounding is at or below it goes LEFT in the fitted
+    model; a reader that compares the 64-bit input sends it right (4 of 3,828 product fixtures, up to
+    2.2 percent, before 0.5.1)."""
+    threshold = f32(0.1)
+    z = threshold + 1e-12
+    assert z > threshold and f32(z) <= threshold
+    left, right = 0.1, 0.2
+    tree = {"left": [1, -1, -1], "right": [2, -1, -1], "feature": [0, 0, 0],
+            "t": [threshold, math.log(left), math.log(right)]}
+    document = {
+        "schema": PORTABLE_SCHEMA, "arm": "quantile-boosting", "kind": "quantile-boosting",
+        "standardise": {"mean": [0.0] * 7, "sd": [1.0] * 7}, "levels": [0.5],
+        "models": {"0.5": {"init": 0.0, "learning_rate": 1.0, "trees": [tree]}},
+        "plausible_x50_m": [0.0, 10.0],
+    }
+    value, reason = predict_portable(document, [z] + [1.0] * 6)
+    assert reason is None
+    assert value == pytest.approx(left, rel=1e-12)

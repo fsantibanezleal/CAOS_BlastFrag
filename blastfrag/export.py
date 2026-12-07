@@ -142,17 +142,23 @@ def export_arm(arm: Arm, *, engine_version: str | None = None) -> dict[str, obje
     """The portable JSON document for one FITTED arm.
 
     Supported: the published network, both support-vector variants, the random forest, gradient
-    boosting, the stacking ensemble, the refitted power law and the transfer form of the classical
-    equation. Raises :class:`PortableError` for anything else or for an arm that was never fitted.
+    boosting, the stacking ensemble, the refitted power law, the transfer form of the Kuznetsov
+    equation, the partially pooled rock factor, the site-centred residual learner, the Gaussian process
+    and the quantile boosting. Raises :class:`PortableError` for anything else or for an arm that was never
+    fitted.
     """
     from . import __version__
     from .learned import (
+        GaussianProcess,
         GradientBoosting,
         PublishedNeuralNetwork,
+        QuantileBoosting,
         RandomForest,
         StackingEnsemble,
         SupportVectorRegression,
     )
+    from .pooling import PooledRockFactor
+    from .residual import SiteCentredResidual
 
     base: dict[str, object] = {
         "schema": PORTABLE_SCHEMA,
@@ -247,11 +253,152 @@ def export_arm(arm: Arm, *, engine_version: str | None = None) -> dict[str, obje
             "timing_factor": arm.timing_factor,
             "note": (
                 "needs absolute geometry; the portable reader returns the rock factor and leaves the "
-                "mean-size equation to the consumer's own classical implementation"
+                "Kuznetsov mean-size equation to the consumer's own implementation"
+            ),
+        }
+
+    if isinstance(arm, PooledRockFactor):
+        if arm.posterior is None:
+            raise PortableError("the pooled rock factor has not been fitted")
+        return base | {"kind": "pooled-rock-factor", **_pooled(arm)}
+
+    if isinstance(arm, SiteCentredResidual):
+        if arm.model is None or arm.pooled is None or arm.pooled.posterior is None:
+            raise PortableError("the site-centred residual has not been fitted")
+        return base | {
+            "kind": "site-centred-residual",
+            "anchor": _pooled(arm.pooled),
+            "inputs": list(_residual_inputs()),
+            "signs": list(_residual_signs()),
+            "centring": (
+                "each input minus the mean of that input over the blasts of the same site; for a site "
+                "not in training the mean is taken over the planned design of its own blasts and is "
+                "passed to the reader as site_mean"
+            ),
+            "baseline": _hgb_baseline(arm.model),
+            "trees": _hgb_trees(arm.model),
+            "output": "factor = exp(anchor + correction); multiply by the Kuznetsov size at A = 1",
+        }
+
+    if isinstance(arm, GaussianProcess):
+        if arm.model is None:
+            raise PortableError("the Gaussian process has not been fitted")
+        return base | {"kind": "gaussian-process", "standardise": _standardise(arm), **_gp(arm)}
+
+    if isinstance(arm, QuantileBoosting):
+        if not arm.models:
+            raise PortableError("the quantile boosting has not been fitted")
+        return base | {
+            "kind": "quantile-boosting",
+            "standardise": _standardise(arm),
+            "levels": [float(a) for a in arm.models],
+            "models": {
+                str(a): {
+                    "init": float(m.init_.constant_[0][0]),
+                    "learning_rate": float(m.learning_rate),
+                    "trees": [_gbr_tree(t[0].tree_) for t in m.estimators_],
+                }
+                for a, m in arm.models.items()
+            },
+            "output": (
+                "exp of the median level is the point; the outer levels, sorted, are the 90 percent interval"
             ),
         }
 
     raise PortableError(f"{arm.name} has no portable form")
+
+
+def _residual_inputs() -> tuple[str, ...]:
+    from .residual import Z_NAMES
+
+    return Z_NAMES
+
+
+def _residual_signs() -> tuple[int, ...]:
+    from .residual import MONOTONE_SIGNS
+
+    return MONOTONE_SIGNS
+
+
+def _pooled(arm) -> dict[str, object]:
+    """The grid posterior of the pooled rock factor as the arrays a reader needs for a site with no data."""
+    post = arm.posterior
+    return {
+        "model": "d = ln x50 - ln Kuznetsov(A = 1) = theta_site + e; theta ~ N(a + b ln E, tau^2)",
+        "weights": [float(v) for v in post.weights],
+        "tau": [float(v) for v in post.tau],
+        "sigma": [float(v) for v in post.sigma],
+        "beta_mean": [[float(v) for v in row] for row in post.beta_mean],
+        "beta_cov": [[[float(v) for v in r] for r in m] for m in post.beta_cov],
+        "bisection_steps": 56,
+        "output": "factor = exp(median of the mixture of d at ln E); multiply by the Kuznetsov size at A = 1",
+        "scope": "a site with no data; a site seen in training is not carried in the portable form",
+    }
+
+
+def _hgb_baseline(model) -> float:
+    return float(model._baseline_prediction.ravel()[0])
+
+
+def _hgb_trees(model) -> list[dict[str, list]]:
+    trees = []
+    for stage in model._predictors:
+        nodes = stage[0].nodes
+        left = [int(v) if not leaf else -1 for v, leaf in zip(nodes["left"], nodes["is_leaf"])]
+        right = [int(v) if not leaf else -1 for v, leaf in zip(nodes["right"], nodes["is_leaf"])]
+        trees.append(
+            {
+                "left": left,
+                "right": right,
+                "feature": [
+                    int(f) if not leaf else -1 for f, leaf in zip(nodes["feature_idx"], nodes["is_leaf"])
+                ],
+                "t": [
+                    float(v) if not leaf else float(val)
+                    for v, val, leaf in zip(nodes["num_threshold"], nodes["value"], nodes["is_leaf"])
+                ],
+            }
+        )
+    return trees
+
+
+def _gbr_tree(tree) -> dict[str, list]:
+    left = [int(v) for v in tree.children_left]
+    return {
+        "left": left,
+        "right": [int(v) for v in tree.children_right],
+        "feature": [int(f) if left[i] != -1 else -1 for i, f in enumerate(tree.feature)],
+        "t": [
+            float(tree.threshold[i]) if left[i] != -1 else float(tree.value[i][0][0])
+            for i in range(len(left))
+        ],
+    }
+
+
+def _gp(arm) -> dict[str, object]:
+    kernel = arm.model.kernel_
+    scale = kernel.k1.k1.constant_value
+    base = kernel.k1.k2
+    spec: dict[str, object] = {"name": arm.selected_kernel, "scale": float(scale)}
+    if arm.selected_kernel == "rbf":
+        spec["length_scale"] = float(base.length_scale)
+    elif arm.selected_kernel in ("matern-3-2", "matern-5-2"):
+        spec |= {"length_scale": float(base.length_scale), "nu": float(base.nu)}
+    elif arm.selected_kernel == "rational-quadratic":
+        spec |= {"length_scale": float(base.length_scale), "alpha": float(base.alpha)}
+    elif arm.selected_kernel == "dot-product":
+        spec["sigma_0"] = float(base.sigma_0)
+    else:
+        raise PortableError(f"unsupported kernel {arm.selected_kernel!r}")
+    return {
+        "kernel": spec,
+        "noise": float(kernel.k2.noise_level),
+        "x_train": [[float(v) for v in row] for row in arm.model.X_train_],
+        "alpha": [float(v) for v in arm.model.alpha_],
+        "y_mean": float(arm.model._y_train_mean),
+        "y_std": float(arm.model._y_train_std),
+        "output": "exp of the posterior mean of ln x50",
+    }
 
 
 # ---------------------------------------------------------------------------------------------
@@ -308,14 +455,94 @@ def _logistic(v: float) -> float:
     return 1.0 / (1.0 + math.exp(-v))
 
 
+def _mixture_cdf(weights, means, sds, x: float) -> float:
+    return sum(
+        w * 0.5 * (1.0 + math.erf((x - m) / (s * math.sqrt(2.0)))) for w, m, s in zip(weights, means, sds)
+    )
+
+
+def _mixture_median(weights, means, sds, steps: int = 56) -> float:
+    span = 10.0 * max(sds)
+    lo, hi = min(m - span for m in means), max(m + span for m in means)
+    for _ in range(steps):
+        mid = 0.5 * (lo + hi)
+        if _mixture_cdf(weights, means, sds, mid) < 0.5:
+            lo = mid
+        else:
+            hi = mid
+    return 0.5 * (lo + hi)
+
+
+def _pooled_new_site(doc: Mapping, ln_e: float, *, blast_noise: bool) -> float:
+    """The median of ``theta`` (or of ``d`` when ``blast_noise``) of a site with no data, from the grid."""
+    means, sds = [], []
+    for tau, sigma, beta, cov in zip(doc["tau"], doc["sigma"], doc["beta_mean"], doc["beta_cov"]):
+        mean = beta[0] + beta[1] * ln_e
+        var = cov[0][0] + ln_e * (cov[0][1] + cov[1][0]) + ln_e * ln_e * cov[1][1] + tau * tau
+        if blast_noise:
+            var += sigma * sigma
+        means.append(mean)
+        sds.append(math.sqrt(var))
+    return _mixture_median(doc["weights"], means, sds, doc.get("bisection_steps", 56))
+
+
+def _walk_hgb(tree: Mapping, z: Sequence[float]) -> float:
+    left, right, feature, t = tree["left"], tree["right"], tree["feature"], tree["t"]
+    node = 0
+    while left[node] != -1:
+        node = left[node] if z[feature[node]] <= t[node] else right[node]
+    return t[node]
+
+
+def _gp_kernel_value(spec: Mapping, a: Sequence[float], b: Sequence[float]) -> float:
+    name, scale = spec["name"], spec["scale"]
+    d2 = sum((u - v) ** 2 for u, v in zip(a, b))
+    if name == "rbf":
+        return scale * math.exp(-0.5 * d2 / spec["length_scale"] ** 2)
+    if name in ("matern-3-2", "matern-5-2"):
+        r = math.sqrt(d2) / spec["length_scale"]
+        if spec["nu"] == 1.5:
+            return scale * (1.0 + math.sqrt(3.0) * r) * math.exp(-math.sqrt(3.0) * r)
+        return scale * (1.0 + math.sqrt(5.0) * r + 5.0 * r * r / 3.0) * math.exp(-math.sqrt(5.0) * r)
+    if name == "rational-quadratic":
+        return scale * (1.0 + d2 / (2.0 * spec["alpha"] * spec["length_scale"] ** 2)) ** (-spec["alpha"])
+    if name == "dot-product":
+        return scale * (spec["sigma_0"] ** 2 + sum(u * v for u, v in zip(a, b)))
+    raise PortableError(f"unsupported kernel {name!r}")
+
+
+def _walk_gbr(tree: Mapping, z: Sequence[float]) -> float:
+    left, right, feature, t = tree["left"], tree["right"], tree["feature"], tree["t"]
+    node = 0
+    while left[node] != -1:
+        node = left[node] if z[feature[node]] <= t[node] else right[node]
+    return t[node]
+
+
+def _plausible(document: Mapping, value: float) -> tuple[float | None, str | None]:
+    low, high = document["plausible_x50_m"]
+    if not math.isfinite(value) or not low <= value <= high:
+        return None, (
+            f"the model returned {value:.4g} m, which is outside the plausible fragment range "
+            f"{low} to {high} m"
+        )
+    return value, None
+
+
 def predict_portable(
-    document: Mapping, blast_or_features: Blast | Mapping[str, float] | Sequence[float]
+    document: Mapping,
+    blast_or_features: Blast | Mapping[str, float] | Sequence[float],
+    *,
+    site_mean: Sequence[float] | None = None,
 ) -> tuple[float | None, str | None]:
     """Predict the mean fragment size, in metres, from a portable document.
 
     Returns ``(value, None)``, or ``(None, reason)`` where the arm would have abstained. For a
-    ``kuznetsov-transfer`` document the value returned is the ROCK FACTOR, not a size: the classical
-    equation needs absolute geometry, which the seven ratios do not carry.
+    ``kuznetsov-transfer``, ``pooled-rock-factor`` or ``site-centred-residual`` document the value
+    returned is the ROCK FACTOR, not a size: the Kuznetsov equation needs absolute geometry, which the
+    seven ratios do not carry, so the consumer multiplies the factor by its own Kuznetsov size at a rock
+    factor of one. The residual document also needs ``site_mean``: the mean of the six non-modulus inputs
+    over the planned blasts of the site, in the order of its ``inputs``; without it the reader declines.
     """
     if document.get("schema") != PORTABLE_SCHEMA:
         raise PortableError(f"unknown schema {document.get('schema')!r}")
@@ -325,6 +552,38 @@ def predict_portable(
     if kind == "kuznetsov-transfer":
         rf = document["rock_factor"]
         return math.exp(rf["intercept"] + rf["slope"] * math.log(x[FEATURES.index("E_GPa")])), None
+
+    if kind == "pooled-rock-factor":
+        log_e = math.log(x[FEATURES.index("E_GPa")])
+        return math.exp(_pooled_new_site(document, log_e, blast_noise=True)), None
+
+    if kind == "site-centred-residual":
+        if site_mean is None:
+            return None, (
+                "the site-centred residual needs site_mean, the mean design of the site's planned blasts"
+            )
+        by_name = dict(zip(FEATURES, x))
+        z = [by_name[name] - m for name, m in zip(document["inputs"], site_mean)]
+        correction = document["baseline"] + sum(_walk_hgb(t, z) for t in document["trees"])
+        anchor = _pooled_new_site(document["anchor"], math.log(by_name["E_GPa"]), blast_noise=False)
+        return math.exp(anchor + correction), None
+
+    if kind == "gaussian-process":
+        mean, sd = document["standardise"]["mean"], document["standardise"]["sd"]
+        z = [(v - m) / (s if s > 0 else 1.0) for v, m, s in zip(x, mean, sd)]
+        total = sum(
+            a * _gp_kernel_value(document["kernel"], z, row)
+            for a, row in zip(document["alpha"], document["x_train"])
+        )
+        value = math.exp(total * document["y_std"] + document["y_mean"])
+        return _plausible(document, value)
+
+    if kind == "quantile-boosting":
+        mean, sd = document["standardise"]["mean"], document["standardise"]["sd"]
+        z = [(v - m) / (s if s > 0 else 1.0) for v, m, s in zip(x, mean, sd)]
+        median = document["models"][str(0.5)]
+        ln = median["init"] + median["learning_rate"] * sum(_walk_gbr(t, z) for t in median["trees"])
+        return _plausible(document, math.exp(ln))
 
     if kind == "power-law":
         group = _group(document["router"], x)

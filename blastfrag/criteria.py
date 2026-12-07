@@ -1,0 +1,187 @@
+"""The kill criteria of the two proposed methods, declared as data and pinned by hash.
+
+Each criterion is a sentence and the numbers it rests on, written here before the first scored run of the
+method it judges. The tests pin the SHA-256 of the canonical serialisation, so a threshold edited after a
+result is seen changes the digest and fails a test: the edit is then visible and has to be argued, never
+quiet. The same discipline as ``blastfrag.benchmark.KILL_CRITERION``, which is a sentence only.
+
+A criterion that fails is a result. The verdicts below are computed from the measured numbers and written
+to the benchmark whatever they are; a method that fails is reported as a negative result and is never
+dropped or retuned after the run.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from typing import Mapping
+
+__all__ = [
+    "POOLED_KILL",
+    "RESIDUAL_KILL",
+    "digest",
+    "evaluate_pooled",
+    "evaluate_residual",
+    "TIE_FINDING",
+]
+
+TIE_FINDING = "the within-site response is not learnable from ten sites"
+
+POOLED_KILL: dict[str, object] = {
+    "id": "pooled-rock-factor",
+    "text": (
+        "The partially pooled rock factor is refuted as a method if, under leave-one-site-out over the "
+        "blasts with resolvable geometry, any of three clauses holds. First, at zero revealed blasts its "
+        "score (variance explained about the identity line, metres) is below the score of the transfer "
+        "arm of the same run minus 0.02. Second, the pooled coverage of its 90 percent predictive "
+        "intervals over those held-out blasts is below 0.80. Third, at three revealed blasts the median "
+        "over held-out sites of the site's mean absolute log error is not below the transfer arm's "
+        "median at zero revealed blasts by at least 0.05. A pass of the first two clauses with a failure "
+        "of the third is reported as partial: calibrated intervals and an equal point score, with no "
+        "measured gain from three blasts."
+    ),
+    "data": {
+        "row_set": "geometry",
+        "comparator": "kuznetsov-transfer",
+        "k0_score_margin_below_transfer": 0.02,
+        "coverage_level": 0.90,
+        "coverage_floor": 0.80,
+        "k": 3,
+        "k3_mae_log_improvement": 0.05,
+        "float_tolerance": 1e-12,
+        "verdicts": ["supported", "partial", "refuted"],
+    },
+}
+
+RESIDUAL_KILL: dict[str, object] = {
+    "id": "site-centred-residual",
+    "text": (
+        "The site-centred residual learner is refuted as a method if, over held-out sites, its score is "
+        "not at least 0.05 above the best Kuznetsov-family arm scored on the same blasts AND the "
+        "site-resampled 95 percent interval of the difference includes zero, on both row sets: all 97 "
+        "blasts and the 91 blasts with resolvable geometry. Where the two row sets disagree the verdict "
+        "says it depends on the row set. A refutation with an interval through zero is reported as the "
+        "finding that the within-site response is not learnable from ten sites."
+    ),
+    "data": {
+        "min_margin_over_best_family": 0.05,
+        "float_tolerance": 1e-12,
+        "family": ["kuznetsov", "kuznetsov-transfer", "kuznetsov-capped"],
+        "row_sets": ["all", "geometry"],
+        "interval": "site-resampled bootstrap, 95 percent, of the score difference on the same blasts",
+        "finding_on_a_tie": TIE_FINDING,
+        "verdicts": ["not refuted", "refuted", "depends on the row set", "not evaluated"],
+    },
+}
+
+
+def digest(criterion: Mapping[str, object]) -> str:
+    """SHA-256 of the canonical serialisation (sorted keys, no spaces) of a criterion."""
+    canonical = json.dumps(criterion, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def evaluate_pooled(
+    *,
+    k0_score: float,
+    transfer_score: float,
+    coverage_90: float,
+    k3_median_site_mae: float,
+    transfer_k0_median_site_mae: float,
+) -> dict[str, object]:
+    """Apply :data:`POOLED_KILL` to the measured numbers."""
+    d = POOLED_KILL["data"]
+    assert isinstance(d, dict)
+    tol = d["float_tolerance"]
+    score_floor = transfer_score - d["k0_score_margin_below_transfer"]
+    clauses = {
+        "k0_score": {
+            "value": k0_score,
+            "floor": score_floor,
+            "passes": k0_score >= score_floor - tol,
+        },
+        "coverage_90": {
+            "value": coverage_90,
+            "floor": d["coverage_floor"],
+            "passes": coverage_90 >= d["coverage_floor"] - tol,
+        },
+        "k3_gain": {
+            "value": transfer_k0_median_site_mae - k3_median_site_mae,
+            "floor": d["k3_mae_log_improvement"],
+            "k3_median_site_mae_log": k3_median_site_mae,
+            "transfer_k0_median_site_mae_log": transfer_k0_median_site_mae,
+            "passes": transfer_k0_median_site_mae - k3_median_site_mae >= d["k3_mae_log_improvement"] - tol,
+        },
+    }
+    at_zero = clauses["k0_score"]["passes"] and clauses["coverage_90"]["passes"]
+    if not at_zero:
+        verdict = "refuted"
+    elif clauses["k3_gain"]["passes"]:
+        verdict = "supported"
+    else:
+        verdict = "partial"
+    return {
+        "criterion_id": POOLED_KILL["id"],
+        "criterion_digest": digest(POOLED_KILL),
+        "verdict": verdict,
+        "refuted_by_any_clause": not all(c["passes"] for c in clauses.values()),
+        "clauses": clauses,
+    }
+
+
+def evaluate_residual(supports: Mapping[str, Mapping[str, object] | None]) -> dict[str, object]:
+    """Apply :data:`RESIDUAL_KILL` to the difference measured on each row set.
+
+    ``supports`` maps a row set to ``{"score", "best_family_score", "best_family_arm", "difference",
+    "interval_95"}``, or to ``None`` where the arm or the family did not score.
+    """
+    d = RESIDUAL_KILL["data"]
+    assert isinstance(d, dict)
+    margin = d["min_margin_over_best_family"]
+    per: dict[str, dict[str, object]] = {}
+    refuted: list[bool] = []
+    for name in d["row_sets"]:
+        row = supports.get(name)
+        if row is None or row.get("interval_95") is None or row.get("difference") is None:
+            per[name] = {"evaluated": False}
+            continue
+        diff = float(row["difference"])  # type: ignore[arg-type]
+        low, high = row["interval_95"]  # type: ignore[misc]
+        margin_met = diff >= margin - d["float_tolerance"]
+        through_zero = low <= 0.0 <= high
+        is_refuted = (not margin_met) and through_zero
+        if is_refuted:
+            reading = f"{TIE_FINDING}: the interval of the difference includes zero"
+        elif margin_met:
+            reading = "the margin over the best Kuznetsov-family arm is met"
+        elif high < 0.0:
+            reading = "worse than the best Kuznetsov-family arm, the interval of the difference is below zero"
+        else:
+            reading = "better than the best Kuznetsov-family arm by less than the margin, interval above zero"
+        per[name] = {
+            "evaluated": True,
+            **{
+                k: row[k]
+                for k in ("score", "best_family_score", "best_family_arm", "difference", "interval_95")
+            },
+            "margin_met": margin_met,
+            "interval_includes_zero": through_zero,
+            "refuted": is_refuted,
+            "reading": reading,
+        }
+        refuted.append(is_refuted)
+    if len(refuted) < len(d["row_sets"]):
+        verdict = "not evaluated"
+    elif all(refuted):
+        verdict = "refuted"
+    elif not any(refuted):
+        verdict = "not refuted"
+    else:
+        verdict = "depends on the row set"
+    return {
+        "criterion_id": RESIDUAL_KILL["id"],
+        "criterion_digest": digest(RESIDUAL_KILL),
+        "verdict": verdict,
+        "finding": TIE_FINDING if verdict == "refuted" else None,
+        "supports": per,
+    }

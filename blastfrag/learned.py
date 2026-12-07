@@ -33,6 +33,10 @@ __all__ = [
     "RandomForest",
     "GradientBoosting",
     "StackingEnsemble",
+    "GaussianProcess",
+    "QuantileBoosting",
+    "GP_KERNELS",
+    "QUANTILE_ALPHAS",
     "LEARNED_LADDER",
 ]
 
@@ -562,10 +566,227 @@ class StackingEnsemble(_SklearnArm):
         return _InSampleStack()
 
 
+# ---------------------------------------------------------------------------------------------
+# The two published interval methods
+# ---------------------------------------------------------------------------------------------
+
+GP_KERNELS: tuple[str, ...] = ("rbf", "matern-3-2", "matern-5-2", "rational-quadratic", "dot-product")
+"""The five kernels Gao et al. 2018 compare, in the order that breaks a tie in the selection."""
+
+QUANTILE_ALPHAS: tuple[float, ...] = (0.05, 0.5, 0.95)
+"""The levels of the quantile boosting arm: a 90 percent central interval and the median as the point."""
+
+
+def _gp_kernel(name: str):
+    """One of the five kernels, each with a learned noise level so the interval is for a new blast."""
+    from sklearn.gaussian_process.kernels import (
+        RBF,
+        ConstantKernel,
+        DotProduct,
+        Matern,
+        RationalQuadratic,
+        WhiteKernel,
+    )
+
+    scale = ConstantKernel(1.0, (1e-3, 1e3))
+    noise = WhiteKernel(0.1, (1e-5, 1e1))
+    if name == "rbf":
+        return scale * RBF(1.0, (1e-2, 1e2)) + noise
+    if name == "matern-3-2":
+        return scale * Matern(1.0, (1e-2, 1e2), nu=1.5) + noise
+    if name == "matern-5-2":
+        return scale * Matern(1.0, (1e-2, 1e2), nu=2.5) + noise
+    if name == "rational-quadratic":
+        return scale * RationalQuadratic(1.0, 1.0, (1e-2, 1e2), (1e-2, 1e2)) + noise
+    if name == "dot-product":
+        return scale * DotProduct(1.0, (1e-3, 1e3)) + noise
+    raise ValueError(f"unknown kernel {name!r}; the kernels are {GP_KERNELS}")
+
+
+def _fit_gp(kernel_name: str, X, y):
+    import warnings
+
+    from sklearn.exceptions import ConvergenceWarning
+    from sklearn.gaussian_process import GaussianProcessRegressor
+
+    model = GaussianProcessRegressor(
+        kernel=_gp_kernel(kernel_name), normalize_y=True, n_restarts_optimizer=0, random_state=0
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", ConvergenceWarning)
+        warnings.simplefilter("ignore", RuntimeWarning)
+        model.fit(X, y)
+    return model
+
+
+class GaussianProcess(_SklearnArm):
+    """Gaussian-process regression on the seven standardised inputs, with a log target.
+
+    Gao et al. 2018 (doi:10.1007/s00366-017-0544-8) test five kernels on blast fragmentation and report
+    the process as better than the support-vector and neuro-fuzzy models they compare it with; the split
+    they used is not stated on the pages held for this work. The kernel is chosen here among the same five
+    (radial basis, Matern 3/2, Matern 5/2, rational quadratic, and a dot product with white noise) by
+    cross-validation grouped by site INSIDE the training rows, on the held-out mean log predictive density,
+    so a held-out site never takes part in the choice. The predictive variance is the process's own, noise
+    included, and turns into a 90 percent interval on ``x50`` by exponentiation: the arm is a log-normal
+    predictor, and its point is the median.
+
+    Like every learned arm it reads the Young modulus, which takes one value per site, so under a
+    leave-one-site-out split it is asked about a modulus it has never seen at a site it has never seen.
+    """
+
+    name = "gaussian-process"
+    source = "Gao et al. 2018 doi:10.1007/s00366-017-0544-8, five kernels, chosen by grouped cross-validation"
+
+    #: Folds of the grouped cross-validation that chooses the kernel (fewer when fewer sites remain).
+    CV_FOLDS = 3
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.selected_kernel: str | None = None
+        self.kernel_scores: dict[str, float] = {}
+
+    def _build(self):  # pragma: no cover - fit is overridden
+        raise NotImplementedError
+
+    def fit_summary(self) -> dict[str, object]:
+        if self.selected_kernel is None:
+            return {}
+        return {
+            "selected_kernel": self.selected_kernel,
+            "selection": self.selected_kernel,
+            "kernel_scores": dict(self.kernel_scores),
+        }
+
+    def fit(self, blasts: Sequence[Blast]) -> "GaussianProcess":
+        import numpy as np
+        from sklearn.model_selection import GroupKFold
+
+        rows = [b for b in blasts if b.x50_m is not None]
+        if len(rows) < 10:
+            raise ValueError(f"{self.name} needs at least 10 measured blasts, got {len(rows)}")
+        columns = list(zip(*[b.features() for b in rows]))
+        self.mean = [sum(c) / len(c) for c in columns]
+        self.sd = [math.sqrt(sum((v - m) ** 2 for v in c) / len(c)) for c, m in zip(columns, self.mean)]
+        X = np.array([self._standardise(b.features()) for b in rows])
+        y = np.array([math.log(b.x50_m) for b in rows])  # type: ignore[arg-type]
+        groups = np.array([b.site for b in rows])
+
+        n_splits = min(self.CV_FOLDS, len(set(groups)))
+        scores: dict[str, float] = {}
+        for kernel in GP_KERNELS:
+            total, count = 0.0, 0
+            for train, valid in GroupKFold(n_splits=n_splits).split(X, y, groups):
+                model = _fit_gp(kernel, X[train], y[train])
+                mean, std = model.predict(X[valid], return_std=True)
+                std = np.maximum(std, 1e-9)
+                log_density = -0.5 * np.log(2 * math.pi * std**2) - 0.5 * ((y[valid] - mean) / std) ** 2
+                total += float(np.sum(log_density))
+                count += len(valid)
+            scores[kernel] = total / count
+        self.kernel_scores = scores
+        self.selected_kernel = max(GP_KERNELS, key=lambda k: scores[k])  # ties go to the earlier kernel
+        self.model = _fit_gp(self.selected_kernel, X, y)
+        return self
+
+    def predict_one(self, blast: Blast) -> Prediction:
+        from .distributions import GaussianMixture
+
+        if self.model is None:
+            return self._abstain(blast, f"{self.name} has not been fitted")
+        mean, std = self.model.predict([self._standardise(blast.features())], return_std=True)
+        mu, sd = float(mean[0]), max(float(std[0]), 1e-9)
+        mixture = GaussianMixture([1.0], [mu], [sd])
+        lo, hi = mixture.interval(0.90)
+        return self._guarded(
+            blast,
+            math.exp(mu),
+            group=assign_group(blast),
+            interval_90_m=(math.exp(lo), math.exp(hi)),
+            distribution=mixture,
+            detail={"kernel": self.selected_kernel, "ln_sd": sd},
+        )
+
+
+class QuantileBoosting(_SklearnArm):
+    """Gradient boosting with the quantile loss at 0.05, 0.5 and 0.95, on ``ln x50``.
+
+    Wang et al. 2026 (China Safety Science Journal 36(2), 163-171) build prediction intervals for
+    fragmentation with quantile LightGBM tuned by a genetic algorithm. This engine uses scikit-learn's
+    ``GradientBoostingRegressor(loss="quantile")`` instead, because it adds no dependency to the engine,
+    and fixes a small declared model (150 shallow trees, learning rate 0.05) rather than tuning one on ten
+    sites: it is the method, not that paper's tuned model. The median is the point; the other two levels
+    give the 90 percent band, and crossed quantiles are put in order rather than returned crossed. Three
+    quantiles are not a distribution function, so the arm carries an interval and no distribution.
+    """
+
+    name = "quantile-boosting"
+    source = (
+        "quantile gradient boosting after Wang et al. 2026 (LightGBM there, scikit-learn's quantile loss "
+        "here), levels 0.05, 0.5 and 0.95"
+    )
+
+    N_ESTIMATORS = 150
+    LEARNING_RATE = 0.05
+    MAX_DEPTH = 2
+    MIN_SAMPLES_LEAF = 5
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.models: dict[float, object] = {}
+
+    def _build(self):  # pragma: no cover - fit is overridden
+        raise NotImplementedError
+
+    def fit(self, blasts: Sequence[Blast]) -> "QuantileBoosting":
+        from sklearn.ensemble import GradientBoostingRegressor
+
+        rows = [b for b in blasts if b.x50_m is not None]
+        if len(rows) < 10:
+            raise ValueError(f"{self.name} needs at least 10 measured blasts, got {len(rows)}")
+        columns = list(zip(*[b.features() for b in rows]))
+        self.mean = [sum(c) / len(c) for c in columns]
+        self.sd = [math.sqrt(sum((v - m) ** 2 for v in c) / len(c)) for c, m in zip(columns, self.mean)]
+        X = [self._standardise(b.features()) for b in rows]
+        y = [math.log(b.x50_m) for b in rows]  # type: ignore[arg-type]
+        self.models = {
+            alpha: GradientBoostingRegressor(
+                loss="quantile",
+                alpha=alpha,
+                n_estimators=self.N_ESTIMATORS,
+                learning_rate=self.LEARNING_RATE,
+                max_depth=self.MAX_DEPTH,
+                min_samples_leaf=self.MIN_SAMPLES_LEAF,
+                random_state=0,
+            ).fit(X, y)
+            for alpha in QUANTILE_ALPHAS
+        }
+        self.model = self.models[0.5]
+        return self
+
+    def predict_one(self, blast: Blast) -> Prediction:
+        if not self.models:
+            return self._abstain(blast, f"{self.name} has not been fitted")
+        x = [self._standardise(blast.features())]
+        levels = [float(self.models[a].predict(x)[0]) for a in QUANTILE_ALPHAS]  # type: ignore[attr-defined]
+        mid = float(self.models[0.5].predict(x)[0])  # type: ignore[attr-defined]
+        # crossed levels are put in order, so the band always holds the point: it spans the three levels
+        lo, hi = min(levels), max(levels)
+        return self._guarded(
+            blast,
+            math.exp(mid),
+            group=assign_group(blast),
+            interval_90_m=(math.exp(lo), math.exp(hi)),
+            detail={"quantiles_ln": [lo, mid, hi]},
+        )
+
+
 LEARNED_LADDER: dict[str, type[Arm]] = {
     "published-neural-net": PublishedNeuralNetwork,
     "svr": SupportVectorRegression,
     "random-forest": RandomForest,
     "xgboost": GradientBoosting,
     "stacking": StackingEnsemble,
+    "gaussian-process": GaussianProcess,
+    "quantile-boosting": QuantileBoosting,
 }

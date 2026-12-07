@@ -28,11 +28,21 @@ here:
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Callable, Sequence
 
+from . import criteria
 from .geometry import has_absolute_geometry
-from .metrics import Score, bootstrap_interval, score, summarise_draws, training_mean
+from .metrics import (
+    Score,
+    bootstrap_difference_interval,
+    bootstrap_interval,
+    distribution_score,
+    score,
+    summarise_draws,
+    training_mean,
+)
 from .models import Arm, NullModel
 from .splits import REPEATED_PROTOCOLS, Split, all_protocols
 from .types import Blast, Prediction
@@ -45,6 +55,10 @@ __all__ = [
     "run_fixed_holdout",
     "default_arms",
     "KILL_CRITERION",
+    "KILL_MARGIN_OVER_NULL",
+    "KILL_ROW_SETS",
+    "KILL_CRITERION_DATA",
+    "BENCHMARK_SCHEMA",
     "SUPPORTS",
     "PUBLISHED_RANDOM_SPLIT_R2",
     "PUBLISHED_NETWORK_WIDTHS",
@@ -81,6 +95,31 @@ only rows on which the classical arms can answer; on this corpus that removes th
 Comparing a classical score over 91 rows with a fitted score over 97 is comparing different
 denominators, and on this corpus that difference decides the verdict.
 """
+
+KILL_MARGIN_OVER_NULL = 0.10
+"""The margin over the null model that the learned tier's best arm must clear, as a number.
+
+It is the ``0.10`` of :data:`KILL_CRITERION`, kept beside the sentence so a reader of the benchmark (the
+product's notebooks, its pages) reads the margin from here instead of typing it. The sentence and this value
+are held together by a test, and the sentence itself is pinned by a hash."""
+
+KILL_ROW_SETS: tuple[str, ...] = tuple(SUPPORTS)
+"""The row sets the criterion is evaluated on: every blast, and the blasts with resolvable geometry."""
+
+KILL_CRITERION_DATA: dict[str, object] = {
+    "margin_over_null": KILL_MARGIN_OVER_NULL,
+    "best_learned_must_be_positive": True,
+    "row_sets": list(KILL_ROW_SETS),
+    "protocol": "leave-one-site-out",
+    "statistic": "r2_identity",
+    "sentence": "KILL_CRITERION",
+}
+"""The criterion as data, for a reader that checks a verdict against it."""
+
+BENCHMARK_SCHEMA = "blastfrag.benchmark/v3.1"
+"""The schema of :meth:`BenchmarkResult.to_document`. Version 3.1 is additive over 3: every field a 3 reader
+reads is present and unchanged, and the new fields (the predictive-distribution scores, the selections per
+fit, the extensions of the proposed methods) are new keys beside them."""
 
 PUBLISHED_RANDOM_SPLIT_R2: dict[str, float] = {
     "stacking": 0.943,
@@ -153,6 +192,9 @@ class BenchmarkResult:
     dataset_digest: str
     provenance: dict[str, dict] = field(default_factory=dict)
     n_repeats: int = 1
+    extensions: dict[str, object] = field(default_factory=dict)
+    """What the proposed methods add beside the arms: the k-shot curve, the prior sweep, the posterior
+    predictive check, the twin-excluded sensitivity, the residual learner's search and partial dependence."""
 
     def by_protocol(self) -> dict[str, ProtocolResult]:
         return {p.protocol: p for p in self.protocols}
@@ -174,13 +216,61 @@ class BenchmarkResult:
                 )
         return rows
 
+    def to_document(self) -> dict[str, object]:
+        """The whole result as a JSON-safe document, schema ``blastfrag.benchmark/v3.1``.
+
+        Every v3 field keeps its place and meaning: ``verdict``, ``provenance``, ``dataset_digest``,
+        ``n_repeats`` and ``protocols`` (arm by name, with its score and detail). v3.1 adds ``extensions``
+        and ``verdict["proposed_methods"]``, so a reader written for v3 reads a v3.1 document unchanged.
+        The document is deterministic: its keys are strings and dumping it with sorted keys is byte-stable.
+        """
+        return {
+            "schema": BENCHMARK_SCHEMA,
+            "dataset_digest": self.dataset_digest,
+            "n_repeats": self.n_repeats,
+            "verdict": _json_safe(self.verdict),
+            "provenance": _json_safe(self.provenance),
+            "protocols": {
+                p.protocol: {
+                    "n_folds": p.n_folds,
+                    "repeated": p.repeated,
+                    "arms": {
+                        a.arm: {
+                            "tier": a.tier,
+                            "n_folds": a.n_folds,
+                            "score": _json_safe(a.score.as_dict()),
+                            "detail": _json_safe(a.detail),
+                        }
+                        for a in p.arms
+                    },
+                }
+                for p in self.protocols
+            },
+            "extensions": _json_safe(self.extensions),
+        }
+
+
+def _json_safe(value: object) -> object:
+    """Plain dicts, lists, strings, numbers and None, whatever numpy or a dataclass put in."""
+    if isinstance(value, dict):
+        return {str(k): _json_safe(v) for k, v in value.items() if k != "_kept_predictions"}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(v) for v in value]
+    if hasattr(value, "tolist"):
+        return _json_safe(value.tolist())
+    if hasattr(value, "as_dict"):
+        return _json_safe(value.as_dict())
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    return value
+
 
 # ---------------------------------------------------------------------------------------------
 # Fitting and predicting one split
 # ---------------------------------------------------------------------------------------------
 
 def _fit_predict(
-    factory: Callable[[], Arm], split: Split
+    factory: Callable[[], Arm], split: Split, summaries: list | None = None
 ) -> tuple[list[Blast], list[Prediction]]:
     """Fit a fresh arm on a split's training rows and predict its test rows.
 
@@ -200,7 +290,25 @@ def _fit_predict(
             )
             for blast in split.test
         ]
+    if summaries is not None:
+        summary = arm.fit_summary()
+        if summary:
+            summaries.append((split, summary))
     return list(split.test), arm.predict(split.test)
+
+
+def _selection_counts(summaries: Sequence[tuple[Split, dict]]) -> dict[str, int]:
+    """How often each setting an arm chose on its training rows was chosen, across folds or draws."""
+    counts: dict[str, int] = {}
+    for _split, summary in summaries:
+        key = summary.get("selection")
+        if key is not None:
+            counts[str(key)] = counts.get(str(key), 0) + 1
+    return dict(sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])))
+
+
+def _has_interval(predictions: Sequence[Prediction]) -> bool:
+    return any(p.interval_90_m is not None for p in predictions)
 
 
 def _score_repeated(
@@ -212,9 +320,16 @@ def _score_repeated(
     r2: list[float] = []
     rmse: list[float] = []
     kept: list[tuple[list[Blast], list[Prediction]]] = []
+    summaries: list[tuple[Split, dict]] = []
+    spread: dict[str, list[float]] = {}
     for split in splits:
-        tested, predictions = _fit_predict(factory, split)
+        tested, predictions = _fit_predict(factory, split, summaries)
         kept.append((tested, predictions))
+        if _has_interval(predictions):
+            drawn = distribution_score(tested, predictions)
+            for key in ("coverage_90", "crps_ln", "mae_log", "r2_ln", "mean_log_width_90"):
+                if drawn[key] is not None:
+                    spread.setdefault(key, []).append(drawn[key])  # type: ignore[arg-type]
         result = score(tested, predictions, method=name)
         if first is None:
             first = result
@@ -223,19 +338,25 @@ def _score_repeated(
         if result.rmse_m is not None:
             rmse.append(result.rmse_m)
     assert first is not None
+    detail: dict = {
+        "seeds": [s.seed for s in splits],
+        "repeats": summarise_draws(r2),
+        "rmse_repeats": summarise_draws(rmse),
+        "draws_r2_identity": r2,
+        _KEPT: kept,
+    }
+    if spread:
+        # an arm that returns an interval: the spread over the draws of its probabilistic scores
+        detail["distribution_repeats"] = {key: summarise_draws(values) for key, values in spread.items()}
+    if summaries:
+        detail["selection_counts"] = _selection_counts(summaries)
     return ArmResult(
         arm=name,
         tier=tier,
         protocol=protocol,
         score=first,
         n_folds=len(splits),
-        detail={
-            "seeds": [s.seed for s in splits],
-            "repeats": summarise_draws(r2),
-            "rmse_repeats": summarise_draws(rmse),
-            "draws_r2_identity": r2,
-            _KEPT: kept,
-        },
+        detail=detail,
     )
 
 
@@ -292,12 +413,14 @@ def _score_grouped(
     tier = factory().tier
     tested: list[Blast] = []
     predictions: list[Prediction] = []
+    summaries: list[tuple[Split, dict]] = []
     for split in splits:
-        t, p = _fit_predict(factory, split)
+        t, p = _fit_predict(factory, split, summaries)
         tested.extend(t)
         predictions.extend(p)
 
     by_id = {p.blast_id: p for p in predictions}
+    with_interval = _has_interval(predictions)
     supports: dict[str, dict] = {}
     headline: Score | None = None
     for support, keep in SUPPORTS.items():
@@ -320,21 +443,33 @@ def _score_grouped(
             "interval_95": interval,
             "n_sites": len({b.site for b in rows if not by_id[b.blast_id].abstained}),
         }
+        if with_interval:
+            supports[support]["distribution"] = distribution_score(rows, preds)
     assert headline is not None
+    detail: dict = {
+        "supports": supports,
+        "per_site": _per_site(tested, predictions),
+        "predictions": {
+            p.blast_id: p.x50_m for p in predictions
+        },
+        _KEPT: (tested, predictions),
+    }
+    if with_interval:
+        detail["intervals_90_m"] = {
+            p.blast_id: list(p.interval_90_m) for p in predictions if p.interval_90_m is not None
+        }
+    if summaries:
+        detail["fit_summaries"] = {
+            s.detail.get("held_out_site", s.protocol): summary for s, summary in summaries
+        }
+        detail["selection_counts"] = _selection_counts(summaries)
     return ArmResult(
         arm=name,
         tier=tier,
         protocol=protocol,
         score=headline,
         n_folds=len(splits),
-        detail={
-            "supports": supports,
-            "per_site": _per_site(tested, predictions),
-            "predictions": {
-                p.blast_id: p.x50_m for p in predictions
-            },
-            _KEPT: (tested, predictions),
-        },
+        detail=detail,
     )
 
 
@@ -437,6 +572,8 @@ def run_benchmark(
     n_repeats: int = 100,
     n_boot: int = 2000,
     boot_seed: int = 0,
+    extensions: bool = True,
+    k_shot_draws: int | None = None,
 ) -> BenchmarkResult:
     """Score every arm under every protocol on the same corpus.
 
@@ -451,11 +588,19 @@ def run_benchmark(
 
     Every arm also carries ``detail["common"]``: its score on the rows every size-predicting arm
     answered, which is reported beside the declared supports and never decides the verdict.
+
+    When the partially pooled rock factor, the site-centred residual or their comparators are among
+    ``arms``, and ``extensions`` is true, the run also computes what those methods add beside the arms
+    (``BenchmarkResult.extensions``): the k-shot calibration curve (``k_shot_draws`` seeded draws per site
+    and revealed count, ``n_repeats`` by default), the prior sweep, the posterior predictive check, the
+    twin-excluded sensitivity, and the residual learner's search and partial dependence; and the verdict
+    carries the two declared kill criteria of those methods, evaluated, whatever they say.
     """
     from .datasets import compute_dataset_digest
 
     protocols = all_protocols(blasts, seed=seed, n_repeats=n_repeats)
     results: list[ProtocolResult] = []
+    grouped_kept: dict[str, tuple[list[Blast], list[Prediction]]] = {}
     for protocol_name, splits in protocols.items():
         repeated = protocol_name in REPEATED_PROTOCOLS
         arm_results = [
@@ -466,6 +611,8 @@ def run_benchmark(
             )
             for name, factory in arms.items()
         ]
+        if not repeated:
+            grouped_kept = {r.arm: r.detail[_KEPT] for r in arm_results}
         _add_common_support(arm_results, repeated=repeated, n_boot=n_boot, boot_seed=boot_seed)
         results.append(
             ProtocolResult(
@@ -487,12 +634,22 @@ def run_benchmark(
             **arm.provenance(),
         }
 
+    added = (
+        _extensions(
+            blasts, arms, results, grouped_kept,
+            seed=seed, n_repeats=n_repeats, n_boot=n_boot, boot_seed=boot_seed,
+            k_shot_draws=k_shot_draws,
+        )
+        if extensions
+        else {}
+    )
     return BenchmarkResult(
         protocols=tuple(results),
-        verdict=_verdict(results, provenance, blasts),
+        verdict=_verdict(results, provenance, blasts, added),
         dataset_digest=compute_dataset_digest(blasts),
         provenance=provenance,
         n_repeats=n_repeats,
+        extensions=added,
     )
 
 
@@ -506,7 +663,9 @@ def _criterion_on(grouped: ProtocolResult, support: str) -> dict[str, object] | 
     def r2(result: ArmResult) -> float | None:
         return result.detail["supports"][support]["score"]["r2_identity"]
 
-    learned = [r for r in grouped.arms if r.tier == "learned" and r2(r) is not None]
+    learned = [
+        r for r in grouped.arms if r.tier == "learned" and r.arm not in PROPOSED_ARMS and r2(r) is not None
+    ]
     null = next((r for r in grouped.arms if r.arm == "null"), None)
     if not learned or null is None or r2(null) is None:
         return None
@@ -527,7 +686,7 @@ def _criterion_on(grouped: ProtocolResult, support: str) -> dict[str, object] | 
         "best_learned_is_positive": positive,
         "n_learned_arms_positive": sum(1 for r in learned if (r2(r) or 0.0) > 0.0),
         "n_learned_arms": len(learned),
-        "generalises_across_sites": positive and margin >= 0.10,
+        "generalises_across_sites": positive and margin >= KILL_MARGIN_OVER_NULL,
     }
 
 
@@ -535,6 +694,7 @@ def _verdict(
     results: Sequence[ProtocolResult],
     provenance: dict[str, dict],
     blasts: Sequence[Blast],
+    added: dict[str, object] | None = None,
 ) -> dict[str, object]:
     """Apply the declared kill criterion on both supports, and measure the protocol gap."""
     by_protocol = {p.protocol: p for p in results}
@@ -543,6 +703,11 @@ def _verdict(
     if grouped is None:
         verdict["outcome"] = "not evaluated: no leave-one-site-out protocol was run"
         return verdict
+
+    # The proposed methods are judged by their own criteria, whatever arms the published criterion found.
+    proposed = _proposed_verdicts(grouped, added or {})
+    if proposed:
+        verdict["proposed_methods"] = proposed
 
     on = {support: _criterion_on(grouped, support) for support in SUPPORTS}
     if on["all"] is None:
@@ -614,7 +779,7 @@ def _verdict(
             "leave-one-site-out score over every blast"
         )
         learned_gaps = sorted(
-            gap for arm, gap in gaps.items() if arms[arm].tier == "learned"
+            gap for arm, gap in gaps.items() if arms[arm].tier == "learned" and arm not in PROPOSED_ARMS
         )
         if learned_gaps:
             mid = len(learned_gaps) // 2
@@ -651,6 +816,220 @@ def _verdict(
     return verdict
 
 
+# ---------------------------------------------------------------------------------------------
+# The two proposed methods: what they add beside the arms, and their declared kill criteria
+# ---------------------------------------------------------------------------------------------
+
+PROPOSED_ARMS: tuple[str, ...] = ("pooled-rock-factor", "site-centred-residual")
+"""The methods of this package. Each is judged by its own declared criterion (:mod:`blastfrag.criteria`),
+never
+by the criterion on the published learned predictors, whose arm set stays the published one."""
+
+TWIN_ARMS: tuple[str, ...] = ("kuznetsov-transfer", "pooled-rock-factor", "site-centred-residual")
+"""The arms re-scored with the twin of each held-out site removed from training."""
+
+PRIOR_SWEEP_DRAWS = 30
+"""Seeded draws per site in the k-shot point of each row of the prior sweep (the curve itself uses more)."""
+
+
+def _plain(detail: dict) -> dict:
+    """An arm's grouped result without the predictions and the working lists, for an extension block."""
+    return {k: v for k, v in detail.items() if k not in {_KEPT, "predictions", "per_site"}}
+
+
+def _residual_comparison(
+    kept: dict[str, tuple[list[Blast], list[Prediction]]], *, n_boot: int, boot_seed: int
+) -> dict[str, dict | None]:
+    """The residual learner against the best Kuznetsov-family arm, on each declared row set.
+
+    The family's best arm is chosen per row set by its own score; the difference and its site-resampled
+    interval are then taken on the blasts both answered, so the two arms are compared on the same blasts.
+    """
+    name = "site-centred-residual"
+    family = [a for a in criteria.RESIDUAL_KILL["data"]["family"] if a in kept]  # type: ignore[index]
+    if name not in kept or not family:
+        return {support: None for support in SUPPORTS}
+    out: dict[str, dict | None] = {}
+    for support, keep in SUPPORTS.items():
+        tested, predictions = kept[name]
+        rows = [b for b in tested if keep(b)]
+        by_arm = {name: {p.blast_id: p for p in predictions}}
+        for arm in family:
+            by_arm[arm] = {p.blast_id: p for p in kept[arm][1]}
+        standing = {
+            arm: score(rows, [by_arm[arm][b.blast_id] for b in rows]).r2_identity for arm in family
+        }
+        standing = {a: v for a, v in standing.items() if v is not None}
+        if not standing or score(rows, [by_arm[name][b.blast_id] for b in rows]).r2_identity is None:
+            out[support] = None
+            continue
+        best = max(standing, key=lambda a: standing[a])
+        a_preds = [by_arm[name][b.blast_id] for b in rows]
+        b_preds = [by_arm[best][b.blast_id] for b in rows]
+        common = [b for b, pa, pb in zip(rows, a_preds, b_preds) if not pa.abstained and not pb.abstained]
+        entry: dict[str, object] = {
+            "best_family_arm": best,
+            "family_scores": standing,
+            "n_blasts_compared": len(common),
+            "score": score(common, a_preds).r2_identity,
+            "best_family_score": score(common, b_preds).r2_identity,
+            "difference": None,
+            "interval_95": None,
+        }
+        if n_boot > 0 and len(common) >= 2:
+            try:
+                point, low, high = bootstrap_difference_interval(
+                    rows, a_preds, b_preds, n_boot=n_boot, seed=boot_seed
+                )
+                entry.update({"difference": point, "interval_95": [low, high]})
+            except ValueError:
+                pass
+        out[support] = entry
+    return out
+
+
+def _extensions(
+    blasts: Sequence[Blast],
+    arms: dict[str, Callable[[], Arm]],
+    results: Sequence[ProtocolResult],
+    kept: dict[str, tuple[list[Blast], list[Prediction]]],
+    *,
+    seed: int,
+    n_repeats: int,
+    n_boot: int,
+    boot_seed: int,
+    k_shot_draws: int | None,
+) -> dict[str, object]:
+    """Everything the proposed methods add beside the arms (see :func:`run_benchmark`)."""
+    from .pooling import k_shot_curve, posterior_predictive_check, prior_sensitivity
+    from .splits import TWIN_SITES, leave_one_site_out_twin_excluded
+
+    out: dict[str, object] = {}
+    grouped = next((p for p in results if p.protocol == "leave-one-site-out"), None)
+    draws = n_repeats if k_shot_draws is None else k_shot_draws
+
+    if "pooled-rock-factor" in arms:
+        out["pooled_rock_factor"] = {
+            "k_shot": k_shot_curve(blasts, n_draws=draws, seed=seed),
+            "prior_sensitivity": prior_sensitivity(
+                blasts, k_shot_draws=min(draws, PRIOR_SWEEP_DRAWS), seed=seed
+            ),
+            "posterior_predictive_check": posterior_predictive_check(blasts),
+            "full_corpus_fit": arms["pooled-rock-factor"]().fit(blasts).fit_summary(),
+        }
+
+    if "site-centred-residual" in arms:
+        residual = arms["site-centred-residual"]().fit(blasts)
+        out["site_centred_residual"] = {
+            "full_corpus_fit": residual.fit_summary(),
+            "search": residual.search,
+            "partial_dependence": residual.partial_dependence(),  # type: ignore[attr-defined]
+            "comparison": _residual_comparison(kept, n_boot=n_boot, boot_seed=boot_seed),
+        }
+
+    twin_names = [name for name in TWIN_ARMS if name in arms]
+    if twin_names and grouped is not None:
+        splits = list(leave_one_site_out_twin_excluded(blasts))
+        twin: dict[str, object] = {"twins": dict(TWIN_SITES), "n_folds": len(splits), "arms": {}}
+        plain = grouped.by_arm()
+        for name in twin_names:
+            run = _score_grouped(
+                name,
+                arms[name],
+                splits,
+                "leave-one-site-out-twin-excluded",
+                n_boot=n_boot,
+                boot_seed=boot_seed,
+            )
+            twin["arms"][name] = {  # type: ignore[index]
+                **_plain(run.detail),
+                "per_site": run.detail["per_site"],
+                "plain_supports": plain[name].detail["supports"] if name in plain else None,
+            }
+        out["twin_excluded"] = twin
+    return out
+
+
+def _proposed_verdicts(grouped: ProtocolResult, added: dict[str, object]) -> dict[str, object]:
+    """Apply the two declared kill criteria to the measured numbers, and say what the result is."""
+    arms = grouped.by_arm()
+    out: dict[str, object] = {}
+
+    pooled = arms.get("pooled-rock-factor")
+    transfer = arms.get("kuznetsov-transfer")
+    shot = (added.get("pooled_rock_factor") or {}).get("k_shot")  # type: ignore[union-attr]
+    if pooled is not None:
+        try:
+            if transfer is None or shot is None:
+                raise KeyError("the transfer arm or the k-shot curve was not run")
+            geo = pooled.detail["supports"]["geometry"]
+            evaluated = criteria.evaluate_pooled(
+                k0_score=geo["score"]["r2_identity"],
+                transfer_score=transfer.detail["supports"]["geometry"]["score"]["r2_identity"],
+                coverage_90=geo["distribution"]["coverage_90"],
+                k3_median_site_mae=shot["median_site_mae_log"]["3"]["pooled"],
+                transfer_k0_median_site_mae=shot["median_site_mae_log"]["0"]["comparator"],
+            )
+            evaluated["statement"] = _pooled_statement(evaluated)
+        except (KeyError, TypeError) as exc:
+            evaluated = {
+                "criterion_id": criteria.POOLED_KILL["id"],
+                "criterion_digest": criteria.digest(criteria.POOLED_KILL),
+                "verdict": "not evaluated",
+                "reason": f"{type(exc).__name__}: {exc}",
+            }
+        out["pooled-rock-factor"] = evaluated
+
+    if "site-centred-residual" in arms:
+        comparison = (added.get("site_centred_residual") or {}).get("comparison")  # type: ignore[union-attr]
+        if comparison is None:
+            evaluated = {
+                "criterion_id": criteria.RESIDUAL_KILL["id"],
+                "criterion_digest": criteria.digest(criteria.RESIDUAL_KILL),
+                "verdict": "not evaluated",
+                "reason": "the extensions were not run",
+            }
+        else:
+            evaluated = criteria.evaluate_residual(comparison)
+            evaluated["statement"] = _residual_statement(evaluated)
+        out["site-centred-residual"] = evaluated
+    return out
+
+
+def _pooled_statement(v: dict) -> str:
+    c = v["clauses"]
+    parts = [
+        f"The partially pooled rock factor is {v['verdict']} by its declared criterion. At zero revealed "
+        f"blasts it scores {c['k0_score']['value']:.3f} against a floor of {c['k0_score']['floor']:.3f}, "
+        f"and its 90 percent intervals cover {c['coverage_90']['value']:.3f} of the held-out blasts "
+        f"(floor {c['coverage_90']['floor']:.2f}). At three revealed blasts the median site's absolute log "
+        f"error is {c['k3_gain']['k3_median_site_mae_log']:.3f} against "
+        f"{c['k3_gain']['transfer_k0_median_site_mae_log']:.3f} for the transfer arm with none, a gain of "
+        f"{c['k3_gain']['value']:.3f} (needed {c['k3_gain']['floor']:.2f})."
+    ]
+    if v["verdict"] == "partial":
+        parts.append(
+            "The intervals are calibrated and the point score holds, "
+            "but three blasts did not measurably help."
+        )
+    return " ".join(parts)
+
+
+def _residual_statement(v: dict) -> str:
+    parts = [f"The site-centred residual learner is {v['verdict']} by its declared criterion."]
+    for name, row in v["supports"].items():
+        if row.get("evaluated"):
+            low, high = row["interval_95"]
+            parts.append(
+                f"On the {name} row set it scores {row['score']:.3f} against {row['best_family_score']:.3f} "
+                f"for {row['best_family_arm']}, a difference of {row['difference']:.3f} "
+                f"(95 percent interval {low:.3f} to {high:.3f}): {row['reading']}."
+            )
+    if v["finding"]:
+        parts.append(f"Finding: {v['finding']}.")
+    return " ".join(parts)
+
+
 def _outcome(on: dict, depends: bool, verdict: dict) -> str:
     """One canonical English sentence group, composed from the structured fields."""
     all_ = on["all"]
@@ -664,7 +1043,7 @@ def _outcome(on: dict, depends: bool, verdict: dict) -> str:
             "learned tier "
             + ("meets" if all_["generalises_across_sites"] else "does not meet")
             + f" the criterion. Over the {geo['n_blasts']} blasts whose pattern geometry is "
-            "resolvable, the rows on which the classical arms are also scored, "
+            "resolvable, the rows on which the Kuznetsov-equation arms are also scored, "
             f"{geo['best_learned_arm']} scores {geo['best_learned_r2_identity']:.3f}, "
             f"{geo['margin_over_null']:.3f} above the null, and the tier "
             + ("meets" if geo["generalises_across_sites"] else "does not meet")
@@ -850,6 +1229,7 @@ def default_arms(*, include_learned: bool = True) -> dict[str, Callable[[], Arm]
         PublishedRegression,
         RefittedRegression,
     )
+    from .pooling import PooledRockFactor
 
     arms: dict[str, Callable[[], Arm]] = {
         "null": NullModel,
@@ -863,12 +1243,15 @@ def default_arms(*, include_learned: bool = True) -> dict[str, Callable[[], Arm]
     }
     if include_learned:
         from .learned import (
+            GaussianProcess,
             GradientBoosting,
             PublishedNeuralNetwork,
+            QuantileBoosting,
             RandomForest,
             StackingEnsemble,
             SupportVectorRegression,
         )
+        from .residual import SiteCentredResidual
 
         arms.update(
             {
@@ -878,6 +1261,13 @@ def default_arms(*, include_learned: bool = True) -> dict[str, Callable[[], Arm]
                 "random-forest": RandomForest,
                 "xgboost": GradientBoosting,
                 "stacking": StackingEnsemble,
+                "gaussian-process": GaussianProcess,
+                "quantile-boosting": QuantileBoosting,
             }
         )
+    # The proposed methods come last so that every earlier arm keeps its place in a table. The pooled
+    # rock factor is numpy only; the residual learner needs scikit-learn.
+    arms["pooled-rock-factor"] = PooledRockFactor
+    if include_learned:
+        arms["site-centred-residual"] = SiteCentredResidual
     return arms

@@ -97,7 +97,15 @@ def test_quantile_boosting_uses_the_median_as_its_point(fold):
 def test_the_distribution_score_names_what_it_reports(corpus, fold):
     arm = GaussianProcess().fit(fold.train)
     s = distribution_score(fold.test, arm.predict(fold.test))
-    assert {"n_scored", "r2_identity", "r2_ln", "mae_log", "coverage_90", "mean_log_width_90", "crps_ln"} <= set(s)
+    assert {
+        "n_scored",
+        "r2_identity",
+        "r2_ln",
+        "mae_log",
+        "coverage_90",
+        "mean_log_width_90",
+        "crps_ln",
+    } <= set(s)
     assert 0.0 <= s["coverage_90"] <= 1.0 and s["crps_ln"] > 0
 
 
@@ -115,7 +123,10 @@ def test_the_distribution_score_counts_abstentions_apart(corpus):
 
 
 def test_a_perfect_interval_set_covers_everything():
-    blasts = [bf.Blast("a", "s", 1, 1, 1, 1, 1, 1, 1, x50_m=0.2), bf.Blast("b", "s", 1, 1, 1, 1, 1, 1, 1, x50_m=0.4)]
+    blasts = [
+        bf.Blast("a", "s", 1, 1, 1, 1, 1, 1, 1, x50_m=0.2),
+        bf.Blast("b", "s", 1, 1, 1, 1, 1, 1, 1, x50_m=0.4),
+    ]
     preds = [
         bf.Prediction("m", "a", 0.2, interval_90_m=(0.1, 0.3)),
         bf.Prediction("m", "b", 0.5, interval_90_m=(0.45, 0.6)),

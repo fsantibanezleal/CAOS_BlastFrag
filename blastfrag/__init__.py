@@ -194,12 +194,16 @@ __all__ += [
     "export_arm", "predict_portable", "PORTABLE_SCHEMA", "PortableError",
 ]
 
-from .export import PORTABLE_SCHEMA, PortableError, export_arm, predict_portable  # noqa: E402
-
 from .criteria import POOLED_KILL, RESIDUAL_KILL  # noqa: E402
 from .datasets import STAT_TOLERANCE_UNITS, integrity_report  # noqa: E402
 from .distributions import GaussianMixture  # noqa: E402
-from .pooling import PooledRockFactor, k_shot_curve, posterior_predictive_check, prior_sensitivity  # noqa: E402
+from .export import PORTABLE_SCHEMA, PortableError, export_arm, predict_portable  # noqa: E402
+from .pooling import (  # noqa: E402
+    PooledRockFactor,
+    k_shot_curve,
+    posterior_predictive_check,
+    prior_sensitivity,
+)
 
 __all__ += [
     "BENCHMARK_SCHEMA", "KILL_CRITERION_DATA", "POOLED_KILL", "RESIDUAL_KILL",

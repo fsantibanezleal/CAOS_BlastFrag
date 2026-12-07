@@ -222,7 +222,8 @@ def test_the_integrity_report_has_a_row_per_printed_statistic():
     assert len(rows) == 4 * len(PUBLISHED_DESCRIPTIVE_STATS)
     assert {r["statistic"] for r in rows} == {"min", "max", "mean", "sd"}
     for r in rows:
-        assert {"feature", "statistic", "printed", "recomputed", "allowance", "difference", "agrees"} <= set(r)
+        expected = {"feature", "statistic", "printed", "recomputed", "allowance", "difference", "agrees"}
+        assert expected <= set(r)
         assert r["agrees"] is True
 
 
@@ -244,7 +245,8 @@ def test_the_gate_uses_the_report():
     from blastfrag.datasets import ContractViolation, integrity_report
 
     blasts = bf.load_training_corpus()
-    broken = [dataclasses.replace(b, Pf_kg_m3=1.47) if b.blast_id == blasts[0].blast_id else b for b in blasts]
+    first = blasts[0].blast_id
+    broken = [dataclasses.replace(b, Pf_kg_m3=1.47) if b.blast_id == first else b for b in blasts]
     failing = [r for r in integrity_report(broken) if not r["agrees"]]
     assert failing, "the report must flag the same defect the gate rejects"
     with pytest.raises(ContractViolation):

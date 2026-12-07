@@ -160,7 +160,10 @@ def evaluate_residual(supports: Mapping[str, Mapping[str, object] | None]) -> di
             reading = "better than the best Kuznetsov-family arm by less than the margin, interval above zero"
         per[name] = {
             "evaluated": True,
-            **{k: row[k] for k in ("score", "best_family_score", "best_family_arm", "difference", "interval_95")},
+            **{
+                k: row[k]
+                for k in ("score", "best_family_score", "best_family_arm", "difference", "interval_95")
+            },
             "margin_met": margin_met,
             "interval_includes_zero": through_zero,
             "refuted": is_refuted,

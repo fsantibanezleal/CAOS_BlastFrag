@@ -54,8 +54,10 @@ def _erf(x: np.ndarray) -> np.ndarray:
     i = position.astype(np.int64)
     t = position - i
     c = _COEF[i]
-    return np.copysign(((c[:, 3] * t + c[:, 2]) * t + c[:, 1]) * t + c[:, 0], x) if x.ndim == 1 else (
-        np.copysign(((c[..., 3] * t + c[..., 2]) * t + c[..., 1]) * t + c[..., 0], x)
+    return (
+        np.copysign(((c[:, 3] * t + c[:, 2]) * t + c[:, 1]) * t + c[:, 0], x)
+        if x.ndim == 1
+        else (np.copysign(((c[..., 3] * t + c[..., 2]) * t + c[..., 1]) * t + c[..., 0], x))
     )
 
 
@@ -146,7 +148,9 @@ class GaussianMixture:
             i, j = np.triu_indices(len(self.weights), k=1)
             cross = _expected_abs(self.means[i] - self.means[j], np.sqrt(self.sds[i] ** 2 + self.sds[j] ** 2))
             diagonal = _expected_abs(np.zeros(len(self.weights)), np.sqrt(2.0) * self.sds)
-            self._pair[0] = float(2.0 * np.sum(self.weights[i] * self.weights[j] * cross) + self.weights**2 @ diagonal)
+            self._pair[0] = float(
+                2.0 * np.sum(self.weights[i] * self.weights[j] * cross) + self.weights**2 @ diagonal
+            )
         return self._pair[0]
 
     def shifted(self, delta: float) -> "GaussianMixture":

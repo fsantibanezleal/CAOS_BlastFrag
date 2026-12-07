@@ -142,7 +142,8 @@ class SiteCentredResidual(Arm):
         assert pooled.posterior is not None
         means = SiteCentredResidual._site_means(rows)
         anchors = {
-            s.name: pooled.posterior.known_site_theta(i).median() for i, s in enumerate(pooled.posterior.sites)
+            s.name: pooled.posterior.known_site_theta(i).median()
+            for i, s in enumerate(pooled.posterior.sites)
         }
         Z = np.array([SiteCentredResidual.centre(b, means[b.site]) for b in rows])
         r = np.array([math.log(b.x50_m) - design_term(b) - anchors[b.site] for b in rows])  # type: ignore[arg-type]

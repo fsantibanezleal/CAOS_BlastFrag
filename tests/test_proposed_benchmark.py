@@ -1,4 +1,5 @@
-"""The benchmark with the proposed methods: schema 3.1, the verdicts, the twin sensitivity and what must not move.
+"""The benchmark with the proposed methods: schema 3.1, the verdicts, the twin sensitivity and what must not
+move.
 
 Runs the sweep once with few draws (the grouped protocol that carries every verdict does not depend on the
 draw count) and holds what it returns to the contracts of 0.5.0.
@@ -96,7 +97,14 @@ def test_the_extensions_carry_the_curve_the_sweep_the_check_and_the_twin_run(res
     assert "Murgul" in sites
     residual = result.extensions["site_centred_residual"]
     assert len(residual["search"]) <= 12
-    assert set(residual["partial_dependence"]) == {"S_over_B", "H_over_B", "B_over_D", "T_over_B", "Pf_kg_m3", "XB_m"}
+    assert set(residual["partial_dependence"]) == {
+        "S_over_B",
+        "H_over_B",
+        "B_over_D",
+        "T_over_B",
+        "Pf_kg_m3",
+        "XB_m",
+    }
     twin = result.extensions["twin_excluded"]
     assert set(twin["arms"]) == {"kuznetsov-transfer", "pooled-rock-factor", "site-centred-residual"}
     assert twin["twins"] == TWIN_SITES
@@ -111,14 +119,22 @@ def test_miami_abstains_in_both_proposed_arms(result):
 
 
 def test_the_extensions_can_be_switched_off_for_a_fast_run(corpus):
-    arms = {k: v for k, v in default_arms(include_learned=False).items() if k in ("kuznetsov", "pooled-rock-factor")}
+    arms = {
+        k: v
+        for k, v in default_arms(include_learned=False).items()
+        if k in ("kuznetsov", "pooled-rock-factor")
+    }
     fast = run_benchmark(corpus, arms, seed=0, n_repeats=2, n_boot=0, extensions=False)
     assert fast.extensions == {}
     assert fast.verdict["proposed_methods"]["pooled-rock-factor"]["verdict"] == "not evaluated"
 
 
 def test_the_document_is_deterministic(corpus):
-    arms = {k: v for k, v in default_arms(include_learned=False).items() if k in ("kuznetsov", "kuznetsov-transfer", "pooled-rock-factor")}
+    arms = {
+        k: v
+        for k, v in default_arms(include_learned=False).items()
+        if k in ("kuznetsov", "kuznetsov-transfer", "pooled-rock-factor")
+    }
     docs = [
         json.dumps(
             run_benchmark(corpus, arms, seed=0, n_repeats=2, n_boot=20, k_shot_draws=1).to_document(),
@@ -134,6 +150,7 @@ def test_the_document_is_deterministic(corpus):
 # The twin-excluded sensitivity split
 # ---------------------------------------------------------------------------------------------
 
+
 def test_the_twin_is_removed_from_training_when_either_reocin_is_held_out(corpus):
     folds = {s.detail["held_out_site"]: s for s in leave_one_site_out_twin_excluded(corpus)}
     for held, twin in TWIN_SITES.items():
@@ -147,6 +164,7 @@ def test_the_twin_is_removed_from_training_when_either_reocin_is_held_out(corpus
 # percentile_m (BL-056)
 # ---------------------------------------------------------------------------------------------
 
+
 def test_a_fraction_beyond_the_grid_is_flagged_and_strict_mode_refuses_it():
     low = SizeDistribution(method="m", sizes_m=(0.01, 0.1, 1.0), passing=(0.1, 0.4, 0.6), x50_m=0.5)
     assert not low.reaches(0.8)
@@ -158,7 +176,8 @@ def test_a_fraction_beyond_the_grid_is_flagged_and_strict_mode_refuses_it():
 
 def test_the_published_learned_criterion_never_judges_a_proposed_method(result):
     """The proposed methods have their own criteria; the criterion on the published learned predictors keeps
-    its published arm set, so its best arm and its protocol gap are never taken from a method of this package."""
+    its published arm set, so its best arm and its protocol gap are never taken from a method of this
+    package."""
     from blastfrag.benchmark import PROPOSED_ARMS
 
     verdict = result.verdict
@@ -174,6 +193,11 @@ def test_the_document_holds_no_non_finite_number(corpus):
     import json
 
     document = run_benchmark(
-        corpus, {k: v for k, v in default_arms().items() if k in ("null", "kuznetsov")}, seed=0, n_repeats=2, n_boot=20, extensions=False
+        corpus,
+        {k: v for k, v in default_arms().items() if k in ("null", "kuznetsov")},
+        seed=0,
+        n_repeats=2,
+        n_boot=20,
+        extensions=False,
     ).to_document()
     json.dumps(document, allow_nan=False)

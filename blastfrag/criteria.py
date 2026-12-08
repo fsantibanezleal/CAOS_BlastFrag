@@ -1,4 +1,4 @@
-"""The kill criteria of the two proposed methods, declared as data and pinned by hash.
+"""The kill criteria of the proposed methods, declared as data and pinned by hash.
 
 Each criterion is a sentence and the numbers it rests on, written here before the first scored run of the
 method it judges. The tests pin the SHA-256 of the canonical serialisation, so a threshold edited after a
@@ -8,6 +8,11 @@ quiet. The same discipline as ``blastfrag.benchmark.KILL_CRITERION``, which is a
 A criterion that fails is a result. The verdicts below are computed from the measured numbers and written
 to the benchmark whatever they are; a method that fails is reported as a negative result and is never
 dropped or retuned after the run.
+
+:data:`ANCHOR_KILL` is the one exception to "written before the first scored run": the shrunk anchor was
+found by an exploration of candidate structures on this corpus, and its criterion says so in its own text
+and in ``declared_after_exploration``. Its guard is the protocol instead: the method's only tuned quantity is
+chosen by a leave-one-site-out inside the training sites of each fold.
 """
 
 from __future__ import annotations
@@ -19,7 +24,9 @@ from typing import Mapping
 __all__ = [
     "POOLED_KILL",
     "RESIDUAL_KILL",
+    "ANCHOR_KILL",
     "digest",
+    "evaluate_anchor",
     "evaluate_pooled",
     "evaluate_residual",
     "TIE_FINDING",
@@ -71,6 +78,34 @@ RESIDUAL_KILL: dict[str, object] = {
         "interval": "site-resampled bootstrap, 95 percent, of the score difference on the same blasts",
         "finding_on_a_tie": TIE_FINDING,
         "verdicts": ["not refuted", "refuted", "depends on the row set", "not evaluated"],
+    },
+}
+
+
+ANCHOR_KILL: dict[str, object] = {
+    "id": "shrunk-anchor",
+    "text": (
+        "The shrunk Kuznetsov anchor with a within-site response was found on 2026-12-08 by an exploration "
+        "of candidate structures on this corpus, and this criterion was written after that exploration, "
+        "not before it. The guard against choosing on the test sites is the protocol: the method's only "
+        "tuned quantity, the shrinkage weight, is chosen by a leave-one-site-out inside the training sites "
+        "of each fold, so a held-out site never informs its own prediction. Under leave-one-site-out over "
+        "the blasts with resolvable geometry, the method is supported if its score (variance explained "
+        "about the identity line, metres) exceeds the comparator's on the same blasts by at least 0.05 AND "
+        "the site-resampled 90 percent interval of that difference lies above zero; partial if the score "
+        "margin holds and the interval includes zero; refuted otherwise. The comparator is kuznetsov-capped "
+        "for the arm that reads the site's published rock factor, and kuznetsov-transfer for the arm that "
+        "predicts the rock factor from Young's modulus over the other sites."
+    ),
+    "data": {
+        "row_set": "geometry",
+        "comparators": {"shrunk-anchor": "kuznetsov-capped", "shrunk-anchor-transfer": "kuznetsov-transfer"},
+        "score_margin": 0.05,
+        "interval_level": 0.90,
+        "interval": "site-resampled bootstrap of the score difference on the blasts both arms answered",
+        "float_tolerance": 1e-12,
+        "verdicts": ["supported", "partial", "refuted", "not evaluated"],
+        "declared_after_exploration": True,
     },
 }
 
@@ -184,4 +219,41 @@ def evaluate_residual(supports: Mapping[str, Mapping[str, object] | None]) -> di
         "verdict": verdict,
         "finding": TIE_FINDING if verdict == "refuted" else None,
         "supports": per,
+    }
+
+
+def evaluate_anchor(row: Mapping[str, object]) -> dict[str, object]:
+    """Apply :data:`ANCHOR_KILL` to one arm's comparison row.
+
+    ``row`` carries ``arm``, ``comparator``, ``score``, ``comparator_score``, ``difference`` and
+    ``interval_90`` (low, high), all on the blasts both arms answered.
+    """
+    d = ANCHOR_KILL["data"]
+    assert isinstance(d, dict)
+    tol = d["float_tolerance"]
+    point = float(row["difference"])  # type: ignore[arg-type]
+    low, high = (float(x) for x in row["interval_90"])  # type: ignore[union-attr]
+    margin_holds = point >= d["score_margin"] - tol
+    interval_above = low > 0.0
+    if margin_holds and interval_above:
+        verdict = "supported"
+    elif margin_holds:
+        verdict = "partial"
+    else:
+        verdict = "refuted"
+    return {
+        "criterion_id": ANCHOR_KILL["id"],
+        "criterion_digest": digest(ANCHOR_KILL),
+        "arm": row["arm"],
+        "comparator": row["comparator"],
+        "n_blasts_compared": row.get("n_blasts_compared"),
+        "score": row["score"],
+        "comparator_score": row["comparator_score"],
+        "difference": point,
+        "interval_90": [low, high],
+        "clauses": {
+            "score_margin": {"floor": d["score_margin"], "value": point, "passes": margin_holds},
+            "interval_above_zero": {"low": low, "passes": interval_above},
+        },
+        "verdict": verdict,
     }

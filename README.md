@@ -128,7 +128,24 @@ network's matrices are tiny, and on a loaded machine a multi-threaded BLAS spend
 one fit at width 15 took more than six minutes against 1.9 s on one thread (2026-10-05). With the four arms of 0.5.0 and their extensions the
 default benchmark takes 1,506 s of processor time on one thread (25 minutes; 2026-12-06); the width sweep about two.
 
-## Two methods of this package, and two published interval methods
+## The shrunk Kuznetsov anchor (0.6.0)
+
+**`shrunk-anchor`** and **`shrunk-anchor-transfer`** ([method](docs/methods/13_shrunk-anchor.md)) keep what the
+Kuznetsov equation gets right, the level of a site, and replace what it gets wrong, the direction inside one: the
+rock factor and the mean design term set the site's level, within-site slopes on ln XB and ln H/B set the
+response, and the result is shrunk toward the mean of the site means by a weight chosen by a nested
+leave-one-site-out, then capped at the in-situ block. Held out by site over the 91 blasts with geometry:
+
+| Arm | Score | Comparator | Difference, 90% site interval | Verdict |
+|---|---|---|---|---|
+| `shrunk-anchor` | 0.469 | `kuznetsov-capped` 0.352 | 0.117 (0.019 to 0.336) | supported |
+| `shrunk-anchor-transfer` | 0.358 | `kuznetsov-transfer` 0.298 | 0.060 (-0.073 to 0.407) | partial |
+
+The criterion was written after the exploration that found the method, and says so. With the Reocin twin removed
+from training when the other is held out, both forms fall below their comparators (0.305 against 0.352, 0.218
+against 0.284).
+
+## Two methods of 0.5.0, and two published interval methods
 
 0.5.0 adds two methods that attack the site level, where 83.8 percent of the variance of `ln x50` lies, and judges
 each by a kill criterion declared as data and pinned by hash before the scored run

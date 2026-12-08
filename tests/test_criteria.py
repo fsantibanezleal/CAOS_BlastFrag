@@ -143,3 +143,47 @@ def test_the_two_clauses_are_declared_in_words():
         assert "refuted" in c["text"] and len(c["text"]) > 200
         assert "classical" not in c["text"].lower()
     assert pytest is not None
+
+
+# Pinned on 2026-12-08, after the exploration that found the shrunk anchor (the criterion says so).
+ANCHOR_DIGEST = "31a760dd39f7ee44f33664e5ed0691ab4bbdb834bde3be6f9f166e3552f01112"
+
+
+def test_the_anchor_criterion_is_pinned_and_says_it_was_declared_after_the_exploration():
+    assert criteria.digest(criteria.ANCHOR_KILL) == ANCHOR_DIGEST
+    data = criteria.ANCHOR_KILL["data"]
+    assert data["declared_after_exploration"] is True
+    assert "after that exploration" in criteria.ANCHOR_KILL["text"]
+    assert data["comparators"] == {
+        "shrunk-anchor": "kuznetsov-capped",
+        "shrunk-anchor-transfer": "kuznetsov-transfer",
+    }
+
+
+def _anchor_row(difference: float, low: float, high: float) -> dict:
+    return {
+        "arm": "shrunk-anchor",
+        "comparator": "kuznetsov-capped",
+        "n_blasts_compared": 91,
+        "score": 0.3 + difference,
+        "comparator_score": 0.3,
+        "difference": difference,
+        "interval_90": [low, high],
+    }
+
+
+@pytest.mark.parametrize(
+    ("difference", "low", "high", "expected"),
+    [
+        (0.12, 0.02, 0.30, "supported"),
+        (0.12, -0.01, 0.30, "partial"),
+        (0.05, 0.001, 0.1, "supported"),
+        (0.04, 0.01, 0.1, "refuted"),
+        (-0.1, -0.3, 0.1, "refuted"),
+    ],
+)
+def test_the_anchor_verdict_follows_its_two_clauses(difference, low, high, expected):
+    verdict = criteria.evaluate_anchor(_anchor_row(difference, low, high))
+    assert verdict["verdict"] == expected
+    assert verdict["criterion_digest"] == ANCHOR_DIGEST
+    assert verdict["interval_90"] == [low, high]

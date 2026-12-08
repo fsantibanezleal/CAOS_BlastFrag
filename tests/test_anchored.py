@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import json
 import math
 
 import pytest
@@ -123,3 +124,44 @@ def test_provenance_flags_the_site_constant():
     assert t.name == "shrunk-anchor-transfer" and t.provenance()["uses_site_constant"] is False
     assert {"shrunk-anchor", "shrunk-anchor-transfer"} <= set(bf.default_arms(include_learned=False))
     assert math.isclose(sum(1 for _ in GRID), 7)
+
+
+# ---------------------------------------------------------------------------------------------
+# The portable form
+# ---------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("cls", [ShrunkAnchor, ShrunkAnchorTransfer])
+def test_the_portable_reader_reproduces_the_fitted_arm_on_every_site_batch(cls):
+    import math
+
+    from blastfrag.export import export_arm, predict_portable
+
+    corpus = bf.load_training_corpus()
+    arm = cls().fit(corpus)
+    document = json.loads(json.dumps(export_arm(arm)))
+    assert document["kind"] == "shrunk-anchor" and document["transfer"] is cls.transfer
+    by_site: dict[str, list] = {}
+    for blast in corpus:
+        by_site.setdefault(blast.site, []).append(blast)
+    checked = 0
+    for site, batch in by_site.items():
+        predictions = arm.predict(batch)
+        rows = [arm._resolve(b, training=False)[0] for b in batch]
+        usable = [r for r in rows if r is not None]
+        if not usable:
+            for blast in batch:
+                value, reason = predict_portable(document, blast, site_mean=None, site=site)
+                assert value is None and reason
+            continue
+        site_mean = [
+            sum(r.ln_k1 for r in usable) / len(usable),
+            sum(r.z[0] for r in usable) / len(usable),
+            sum(r.z[1] for r in usable) / len(usable),
+        ]
+        for blast, prediction in zip(batch, predictions):
+            value, _ = predict_portable(document, blast, site_mean=site_mean, site=site)
+            assert value == pytest.approx(prediction.x50_m, rel=1e-12), (site, blast.blast_id)
+            assert math.isfinite(value)
+            checked += 1
+    assert checked == 91

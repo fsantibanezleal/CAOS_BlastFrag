@@ -1,0 +1,116 @@
+# The shrunk Kuznetsov anchor
+
+`ShrunkAnchor` and `ShrunkAnchorTransfer` (`blastfrag/anchored.py`, arms `shrunk-anchor` and
+`shrunk-anchor-transfer`, added in 0.6.0) are the third method of this package. They answer the two findings of
+0.5.0 together: 83.8 percent of the variance of $\ln x_{50}$ lies between sites, and inside a site the
+Kuznetsov equation points the wrong way.
+
+---
+
+## 1. What the corpus says inside a site
+
+Over the 91 blasts with resolvable geometry, after removing each site's mean:
+
+- the Kuznetsov prediction at the site's published rock factor correlates $-0.11$ with the measured
+  $\ln x_{50}$: a design the equation calls finer is, within a mine, measured slightly coarser;
+- the powder factor $P_f$ has a positive within-site slope, the opposite of its physical effect. The designs
+  were adapted to the rock: harder benches got more explosive and still broke coarser, so the slope measures
+  the engineer's response to the rock, not the explosive's;
+- $\ln X_B$, the in-situ block size, is the stable within-site predictor (correlation $+0.30$).
+
+So the equation is right about the **level** of a site (with the right rock factor it ranks the mines) and
+wrong about the **direction** inside one. The method keeps the first and replaces the second.
+
+## 2. The model
+
+For blast $i$ of site $j$, with $k_i$ the Kuznetsov size at a rock factor of one (Kuznetsov 1973 with
+Cunningham's correction, Hudaverdi et al. 2010 Eq. 1) and $\mathbf z_i=(\ln X_{B,i},\,\ln (H/B)_i)$:
+
+$$
+a_j \;=\; \ln A_j + \overline{\ln k}_{j},
+\qquad
+\ln \hat x_{50,i} \;=\; (1-w)\,\big(a_j + \boldsymbol\gamma^\top(\mathbf z_i-\bar{\mathbf z}_j)\big) \;+\; w\,\bar m,
+\qquad
+\hat x_{50,i} = \min\!\big(e^{\ln \hat x_{50,i}},\,X_{B,i}\big).
+$$
+
+- $a_j$, the **site anchor**, is the Kuznetsov level of the site: its rock factor plus the mean design term over
+  the site's blasts. The design term enters only through that mean.
+- $\boldsymbol\gamma$ are within-site fixed-effect slopes: ordinary least squares, no intercept, of the
+  site-centred $\ln x_{50}-a_j$ on the site-centred $\mathbf z$ over the training blasts.
+- $\bar m$ is the mean over training sites of each site's mean $\ln x_{50}$ (each site weighs one).
+- $w$ shrinks the site prediction toward $\bar m$. It is the only tuned quantity, chosen from
+  $\{0, 0.1, \dots, 0.6\}$ by a leave-one-site-out **inside** the training sites of each fold (nested): the held-out
+  site never informs its own weight. Ties keep the smaller weight.
+- The cap at the in-situ block size is the cap of `kuznetsov-capped`: a fragment larger than the block it came
+  from is not a fragment.
+
+The centring uses inputs only. A held-out site's mean design is its planned design, known before it is blasted;
+a single blast is centred on itself and its within-site term is zero.
+
+**The two forms.** `shrunk-anchor` reads $A_j$ from the published rock factor of the site (the factor
+back-solved from published predictions, the same site constant `kuznetsov` reads). `shrunk-anchor-transfer` reads
+$\ln A_j = \alpha + \beta \ln E_j$ from the line fitted over the training sites, as `kuznetsov-transfer` does, so
+nothing of the target site is read; inside the fit, a training site's anchor comes from the line fitted without
+that site, so the slopes and the weight are learned on anchors of the kind used at prediction.
+
+## 3. Results
+
+Leave-one-site-out over the 91 blasts with resolvable geometry, variance explained about the identity line in
+metres, all numbers from the engine's own split:
+
+| Arm | Score | Comparator | Comparator score | Mean absolute log error (arm, comparator) |
+|---|---|---|---|---|
+| `shrunk-anchor` | 0.469 | `kuznetsov-capped` | 0.352 | 0.330, 0.385 |
+| `shrunk-anchor-transfer` | 0.358 | `kuznetsov-transfer` | 0.298 | 0.332, 0.396 |
+
+The published-factor form is better on 5 of 9 held-out sites, the transfer form on 6 of 9. With 2,000 site
+resamples (seed 0) the criterion below gives:
+
+| Arm | Difference | 90% site-resampled interval | Verdict |
+|---|---|---|---|
+| `shrunk-anchor` | 0.117 | 0.019 to 0.336 | supported |
+| `shrunk-anchor-transfer` | 0.060 | -0.073 to 0.407 | partial |
+
+The transfer form clears the margin but its interval includes zero. Every benchmark run writes these verdicts
+under `verdict["proposed_methods"]`.
+
+**Sensitivity to the Reocin twins.** Reocin and Reocin-UG are two views of one deposit. Removing either from
+the corpus keeps the gain and widens its interval: the published-factor form scores 0.281 against 0.242 without
+Reocin-UG and 0.166 against 0.083 without Reocin; the transfer form 0.221 against 0.213 and 0.198 against 0.061.
+The benchmark's twin-excluded run (`extensions["twin_excluded"]`) is the harder test: when one Reocin site is
+held out, the other is removed from training. There both forms lose their gain: `shrunk-anchor` scores 0.305
+against 0.352 for `kuznetsov-capped` (which fits nothing, so its score does not move), and
+`shrunk-anchor-transfer` 0.218 against 0.284 for `kuznetsov-transfer`. Part of what the within-site slopes and
+the weight learn about a Reocin site comes from its twin; at a deposit with no twin in training the gain is not
+established.
+
+**What did not work, on the same protocol.** Fitting the Kuznetsov form to the measured sizes (0.18); free
+log-linear models of the ratios (0.09 to 0.25); a search over 340 site-level descriptor configurations chosen by
+the same nested protocol, which overfits ($-1.49$ and $-0.49$); shrinking toward the transfer prediction instead
+of the grand mean (0.350). These are why the structure is fixed and only $w$ is tuned.
+
+## 4. The criterion, and when it was written
+
+`criteria.ANCHOR_KILL` (digest `31a760dd39f7ee44f33664e5ed0691ab4bbdb834bde3be6f9f166e3552f01112`) was written
+**after** the exploration that found the method, and says so in its text and in `declared_after_exploration`.
+Unlike the criteria of 0.5.0 it cannot guard against a structure chosen by looking at the held-out sites; its
+guard is the nested choice of the weight. Supported if the score beats the comparator by at least 0.05 on the
+same blasts AND the site-resampled 90 percent interval of the difference lies above zero; partial if the margin
+holds and the interval includes zero; refuted otherwise.
+
+## 5. Running it elsewhere
+
+`export_arm` writes `kind: "shrunk-anchor"` with $w$, $\boldsymbol\gamma$, $\bar m$ and either the per-site rock
+factors or the $\ln E$ line. `predict_portable(document, blast, site_mean=[mean ln k, mean ln X_B, mean ln H/B],
+site=...)` returns the size in metres; it reproduces the fitted arm on every site batch of the corpus to
+$10^{-12}$ (`tests/test_anchored.py`).
+
+## 6. Limits
+
+- Miami publishes no hole diameter: the anchor cannot be computed and both arms abstain there.
+- Ten sites. The weight is chosen on nine at a time; the intervals of the gain are wide and the twin removal
+  shows how much one deposit carries.
+- The within-site slopes describe how these mines adapted their designs, not a causal response to a design
+  change. A planned change inside the corpus range moves the prediction along $\boldsymbol\gamma$; outside it,
+  nothing in the data speaks.

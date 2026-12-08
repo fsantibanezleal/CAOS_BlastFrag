@@ -2,7 +2,7 @@
 
 All notable changes to this project. Format follows Keep a Changelog; newest on top.
 
-## [Unreleased]
+## [0.06.000] - 2026-12-08
 
 ### Added
 
@@ -15,6 +15,17 @@ All notable changes to this project. Format follows Keep a Changelog; newest on 
   constant. Leave-one-site-out variance explained about the identity line over the 91 blasts with geometry: 0.469 and
   0.358, against 0.352 for `kuznetsov-capped` and 0.298 for `kuznetsov-transfer`. Registered in `default_arms` after
   `site-centred-residual`, exported from the package. Tests: `tests/test_anchored.py`.
+- `criteria.ANCHOR_KILL` and `criteria.evaluate_anchor`: the criterion of the two shrunk anchors, pinned by digest
+  (`31a760dd39f7`), and declared after the exploration that found the method (its text and
+  `declared_after_exploration` say so). Supported if the score beats the comparator (`kuznetsov-capped` for the
+  published factor, `kuznetsov-transfer` for the transfer form) by at least 0.05 on the 91 blasts with geometry AND the
+  site-resampled 90 percent interval of the difference lies above zero; partial if only the margin holds.
+- Benchmark: `extensions["shrunk_anchor"]` (full-corpus fit of each arm and the comparison against its comparator) and
+  `verdict["proposed_methods"]["shrunk-anchor"]`, `["shrunk-anchor-transfer"]`, each with its statement. Both arms join
+  `PROPOSED_ARMS` and the twin-excluded run (`TWIN_ARMS`). Schema stays `blastfrag.benchmark/v3.1` (additive).
+- Portable form `kind: "shrunk-anchor"` in `export_arm`, read by `predict_portable(..., site_mean=[mean ln k1, mean
+  ln XB, mean ln H/B], site=...)`, which returns the size in metres capped at XB; it reproduces the fitted arm on every
+  site batch of the corpus to 1e-12.
 
 ## [0.05.001] - 2026-12-07
 

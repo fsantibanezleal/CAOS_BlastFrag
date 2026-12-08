@@ -32,7 +32,7 @@ Quick start::
 
 from __future__ import annotations
 
-__version__ = "0.05.001"
+__version__ = "0.06.000"
 __all__ = [
     "__version__",
     # types

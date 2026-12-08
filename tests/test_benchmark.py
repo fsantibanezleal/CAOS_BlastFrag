@@ -133,12 +133,13 @@ def test_in_sample_arms_are_reported_apart_from_the_arms_that_transfer(result):
     assert set(positive) == {
         "kuznetsov", "kuznetsov-transfer", "kuznetsov-capped",
         "quantile-boosting", "pooled-rock-factor", "site-centred-residual",
+        "shrunk-anchor", "shrunk-anchor-transfer",
     }
     assert result.provenance["group-discriminant"]["in_sample_corpus"] is True
     assert result.provenance["refitted-regression"]["router_in_sample"] is True
     assert result.provenance["published-neural-net"]["router_in_sample"] is True
     # The cap inherits the site factor of the arm it caps, so it reads a site constant too.
-    assert verdict["site_constant_arms"] == ["kuznetsov", "kuznetsov-capped"]
+    assert verdict["site_constant_arms"] == ["kuznetsov", "kuznetsov-capped", "shrunk-anchor"]
 
 
 def test_the_classical_result_does_not_depend_on_the_held_out_sites_rock_factor(result):

@@ -44,7 +44,8 @@ def test_the_new_arms_are_in_the_default_ladder_after_every_earlier_arm():
     names = list(default_arms())
     for arm in NEW_ARMS:
         assert arm in names
-    assert names[-1] == "site-centred-residual" and names[-2] == "pooled-rock-factor"
+    assert names[-3:] == ["site-centred-residual", "shrunk-anchor", "shrunk-anchor-transfer"]
+    assert names[-4] == "pooled-rock-factor"
     assert names.index("stacking") < names.index("gaussian-process") < names.index("quantile-boosting")
 
 

@@ -2,6 +2,20 @@
 
 All notable changes to this project. Format follows Keep a Changelog; newest on top.
 
+## [Unreleased]
+
+### Added
+
+- `shrunk-anchor` and `shrunk-anchor-transfer` (`blastfrag/anchored.py`, numpy only): the Kuznetsov rock factor enters at
+  the site level (the mean of the anchor over the site's blasts), a within-site fixed-effect response to ln XB and
+  ln H/B is fitted on site-centred inputs, and the prediction is shrunk toward the grand mean of the site means by a
+  weight chosen by an inner leave-one-site-out over the training sites, then capped at the in-situ block size. The
+  first reads the published (back-solved) rock factor of the site; the second reads the rock factor of the ln E line
+  fitted over the training sites (a training site's anchor from the line of the other sites) and uses no site
+  constant. Leave-one-site-out variance explained about the identity line over the 91 blasts with geometry: 0.469 and
+  0.358, against 0.352 for `kuznetsov-capped` and 0.298 for `kuznetsov-transfer`. Registered in `default_arms` after
+  `site-centred-residual`, exported from the package. Tests: `tests/test_anchored.py`.
+
 ## [0.05.001] - 2026-12-07
 
 A fix to the portable reader of quantile boosting.

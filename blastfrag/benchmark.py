@@ -1229,6 +1229,7 @@ def default_arms(*, include_learned: bool = True) -> dict[str, Callable[[], Arm]
         PublishedRegression,
         RefittedRegression,
     )
+    from .anchored import ShrunkAnchor, ShrunkAnchorTransfer
     from .pooling import PooledRockFactor
 
     arms: dict[str, Callable[[], Arm]] = {
@@ -1270,4 +1271,6 @@ def default_arms(*, include_learned: bool = True) -> dict[str, Callable[[], Arm]
     arms["pooled-rock-factor"] = PooledRockFactor
     if include_learned:
         arms["site-centred-residual"] = SiteCentredResidual
+    arms["shrunk-anchor"] = ShrunkAnchor
+    arms["shrunk-anchor-transfer"] = ShrunkAnchorTransfer
     return arms

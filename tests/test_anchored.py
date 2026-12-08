@@ -1,4 +1,5 @@
-"""The shrunk Kuznetsov anchor: reproduces the exploration's leave-one-site-out score, never reads x50 at predict."""
+"""The shrunk Kuznetsov anchor: reproduces the exploration's leave-one-site-out score, never reads x50 at
+predict."""
 
 from __future__ import annotations
 

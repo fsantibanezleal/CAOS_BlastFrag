@@ -1074,7 +1074,9 @@ def _proposed_verdicts(grouped: ProtocolResult, added: dict[str, object]) -> dic
                 "criterion_digest": criteria.digest(criteria.ANCHOR_KILL),
                 "arm": name,
                 "verdict": "not evaluated",
-                "reason": "the extensions were not run" if row is None else "the comparison could not be scored",
+                "reason": (
+                    "the extensions were not run" if row is None else "the comparison could not be scored"
+                ),
             }
             continue
         evaluated = criteria.evaluate_anchor(row)
@@ -1139,7 +1141,9 @@ def _residual_statement(v: dict) -> str:
 
 ANCHOR_NAMES: dict[str, str] = {
     "shrunk-anchor": "The shrunk Kuznetsov anchor with the site's published rock factor",
-    "shrunk-anchor-transfer": "The shrunk Kuznetsov anchor with the rock factor predicted from Young's modulus",
+    "shrunk-anchor-transfer": (
+        "The shrunk Kuznetsov anchor with the rock factor predicted from Young's modulus"
+    ),
 }
 
 
@@ -1148,23 +1152,25 @@ def _anchor_statement(v: dict) -> str:
     return (
         f"{ANCHOR_NAMES[v['arm']]} is {v['verdict']} by its criterion, declared after the exploration that "
         f"found it. On the blasts with resolvable geometry it scores {v['score']:.3f} against "
-        f"{v['comparator_score']:.3f} for {v['comparator']}, a difference of {v['difference']:.3f} (90 percent "
+        f"{v['comparator_score']:.3f} for {v['comparator']}, a difference of "
+        f"{v['difference']:.3f} (90 percent "
         f"site-resampled interval {low:.3f} to {high:.3f}; needed 0.05 and an interval above zero)."
     )
 
 
-
 def _calibration_statement(v: dict) -> str:
-    pooled = v["k3_pooled_median_site_mae_log"]
-    pooled_text = "was not run" if pooled is None else f"is {pooled:.3f}"
-    gains = ", ".join(f"{g:.3f} at {k}" for k, g in v["gains_over_comparator"].items())
+    def at3(value: float | None) -> str:
+        return "not scored" if value is None else f"{value:.3f}"
+
+    gains = ", ".join(f"{g:.3f} at {k}" for k, g in v["gains_over_comparator"].items()) or "none scored"
     return (
-        f"The calibration of the shrunk anchor by a new mine's first blasts is {v['verdict']} by its criterion, "
+        f"The calibration of the shrunk anchor by a new mine's first blasts is {v['verdict']} by "
+        "its criterion, "
         f"declared after the exploration that found it. With three blasts revealed, the median site's mean "
-        f"absolute log error is {v['k3_anchor_median_site_mae_log']:.3f}, against "
-        f"{v['k3_comparator_median_site_mae_log']:.3f} for the rock factor back-solved from those blasts "
-        f"(needed 0.03 lower); the pooled rock factor's {pooled_text}. Gain over the back-solved factor by "
-        f"revealed count: {gains}."
+        f"absolute log error is {at3(v['k3_anchor_median_site_mae_log'])}, against "
+        f"{at3(v['k3_comparator_median_site_mae_log'])} for the rock factor back-solved from those blasts "
+        f"(needed 0.03 lower) and {at3(v['k3_pooled_median_site_mae_log'])} for the pooled rock factor. Gain "
+        f"over the back-solved factor by revealed count: {gains}."
     )
 
 
@@ -1358,6 +1364,7 @@ def default_arms(*, include_learned: bool = True) -> dict[str, Callable[[], Arm]
     in-situ cap does change the mean size where the classical prediction exceeds the block, so its arm
     on the classical equation is benchmarked, as a declared choice rather than a published relation.
     """
+    from .anchored import ShrunkAnchor, ShrunkAnchorTransfer
     from .models import (
         GroupDiscriminant,
         InSituCap,
@@ -1367,7 +1374,6 @@ def default_arms(*, include_learned: bool = True) -> dict[str, Callable[[], Arm]
         PublishedRegression,
         RefittedRegression,
     )
-    from .anchored import ShrunkAnchor, ShrunkAnchorTransfer
     from .pooling import PooledRockFactor
 
     arms: dict[str, Callable[[], Arm]] = {

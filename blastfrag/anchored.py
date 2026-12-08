@@ -150,7 +150,8 @@ class ShrunkAnchor(Arm):
         return out
 
     def _fit_state(self, rows: Sequence[_Row]) -> tuple[np.ndarray, float, tuple[float, float] | None]:
-        """Within-site OLS slopes of the site-centred t on the site-centred inputs, the grand mean, the line."""
+        """Within-site OLS slopes of the site-centred t on the site-centred inputs, the grand mean and
+        the line."""
         anchors = self._train_anchors(rows)
         zs, ts, site_means = [], [], []
         for idx in _by_site(rows).values():
@@ -232,7 +233,9 @@ class ShrunkAnchor(Arm):
             "gamma": [float(g) for g in self.gamma],
             "grand_mean_ln_m": self.gm,
             "inner_scores": {f"{w:g}": float(scores[w]) for w in GRID},
-            "selection_metric": "mean absolute log error of the pooled inner held-out predictions, lowest wins",
+            "selection_metric": (
+                "mean absolute log error of the pooled inner held-out predictions, lowest wins"
+            ),
             "selection": f"w={best:g}",
             "n_sites": len(sites),
             "calibration": {"tau2": self.tau2, "sig2": self.sig2},
@@ -302,7 +305,9 @@ class ShrunkAnchor(Arm):
 
 
     def _predict_calibrated(self, blasts: Sequence[Blast], revealed: Sequence[Blast]) -> list[Prediction]:
-        known = [b for b in revealed if b.x50_m is not None and self._resolve(b, training=False)[0] is not None]
+        known = [
+            b for b in revealed if b.x50_m is not None and self._resolve(b, training=False)[0] is not None
+        ]
         base = self.predict(list(blasts) + known)
         plain, own = base[: len(blasts)], base[len(blasts):]
         errors: dict[str, list[float]] = {}
@@ -382,7 +387,8 @@ def k_shot_curve(
                     revealed = rng.sample(members, k)
                     ids = {b.blast_id for b in revealed}
                     remaining = [b for b in members if b.blast_id not in ids]
-                    a_mae.append(distribution_score(remaining, arm.predict(remaining, revealed=revealed))["mae_log"])
+                    calibrated = arm.predict(remaining, revealed=revealed)
+                    a_mae.append(distribution_score(remaining, calibrated)["mae_log"])
                     c_mae.append(
                         distribution_score(remaining, _comparator_predictions(remaining, revealed))["mae_log"]
                     )

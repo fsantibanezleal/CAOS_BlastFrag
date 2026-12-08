@@ -144,10 +144,12 @@ def export_arm(arm: Arm, *, engine_version: str | None = None) -> dict[str, obje
     Supported: the published network, both support-vector variants, the random forest, gradient
     boosting, the stacking ensemble, the refitted power law, the transfer form of the Kuznetsov
     equation, the partially pooled rock factor, the site-centred residual learner, the Gaussian process
-    and the quantile boosting, and both shrunk Kuznetsov anchors. Raises :class:`PortableError` for anything else or for an arm that was never
+    and the quantile boosting, and both shrunk Kuznetsov anchors. Raises :class:`PortableError` for anything
+    else or for an arm that was never
     fitted.
     """
     from . import __version__
+    from .anchored import ShrunkAnchor
     from .learned import (
         GaussianProcess,
         GradientBoosting,
@@ -157,7 +159,6 @@ def export_arm(arm: Arm, *, engine_version: str | None = None) -> dict[str, obje
         StackingEnsemble,
         SupportVectorRegression,
     )
-    from .anchored import ShrunkAnchor
     from .pooling import PooledRockFactor
     from .residual import SiteCentredResidual
 
@@ -302,7 +303,11 @@ def export_arm(arm: Arm, *, engine_version: str | None = None) -> dict[str, obje
         }
         if arm.transfer:
             intercept, slope = arm._line  # type: ignore[misc]
-            doc["rock_factor"] = {"intercept": intercept, "slope": slope, "form": "ln A = intercept + slope * ln E"}
+            doc["rock_factor"] = {
+                "intercept": intercept,
+                "slope": slope,
+                "form": "ln A = intercept + slope * ln E",
+            }
         else:
             doc["rock_factors"] = dict(sorted(arm.rock_factors.items()))
         return doc

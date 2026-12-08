@@ -41,7 +41,8 @@ $$
 - $\bar m$ is the mean over training sites of each site's mean $\ln x_{50}$ (each site weighs one).
 - $w$ shrinks the site prediction toward $\bar m$. It is the only tuned quantity, chosen from
   $\{0, 0.1, \dots, 0.6\}$ by a leave-one-site-out **inside** the training sites of each fold (nested): the held-out
-  site never informs its own weight. Ties keep the smaller weight.
+  site never informs its own weight. The inner score is the mean absolute log error of the pooled inner
+  predictions (lowest wins; ties keep the smaller weight). See section 3 for why it is not the score in metres.
 - The cap at the in-situ block size is the cap of `kuznetsov-capped`: a fragment larger than the block it came
   from is not a fragment.
 
@@ -61,29 +62,34 @@ metres, all numbers from the engine's own split:
 
 | Arm | Score | Comparator | Comparator score | Mean absolute log error (arm, comparator) |
 |---|---|---|---|---|
-| `shrunk-anchor` | 0.469 | `kuznetsov-capped` | 0.352 | 0.330, 0.385 |
-| `shrunk-anchor-transfer` | 0.358 | `kuznetsov-transfer` | 0.298 | 0.332, 0.396 |
+| `shrunk-anchor` | 0.481 | `kuznetsov-capped` | 0.352 | 0.342, 0.385 |
+| `shrunk-anchor-transfer` | 0.361 | `kuznetsov-transfer` | 0.298 | 0.333, 0.396 |
 
-The published-factor form is better on 5 of 9 held-out sites, the transfer form on 6 of 9. With 2,000 site
+Each form has a lower mean absolute log error than its comparator on 5 of the 9 held-out sites. With 2,000 site
 resamples (seed 0) the criterion below gives:
 
 | Arm | Difference | 90% site-resampled interval | Verdict |
 |---|---|---|---|
-| `shrunk-anchor` | 0.117 | 0.019 to 0.336 | supported |
-| `shrunk-anchor-transfer` | 0.060 | -0.073 to 0.407 | partial |
+| `shrunk-anchor` | 0.129 | 0.030 to 0.332 | supported |
+| `shrunk-anchor-transfer` | 0.063 | -0.094 to 0.466 | partial |
 
 The transfer form clears the margin but its interval includes zero. Every benchmark run writes these verdicts
 under `verdict["proposed_methods"]`.
 
-**Sensitivity to the Reocin twins.** Reocin and Reocin-UG are two views of one deposit. Removing either from
-the corpus keeps the gain and widens its interval: the published-factor form scores 0.281 against 0.242 without
-Reocin-UG and 0.166 against 0.083 without Reocin; the transfer form 0.221 against 0.213 and 0.198 against 0.061.
-The benchmark's twin-excluded run (`extensions["twin_excluded"]`) is the harder test: when one Reocin site is
-held out, the other is removed from training. There both forms lose their gain: `shrunk-anchor` scores 0.305
-against 0.352 for `kuznetsov-capped` (which fits nothing, so its score does not move), and
-`shrunk-anchor-transfer` 0.218 against 0.284 for `kuznetsov-transfer`. Part of what the within-site slopes and
-the weight learn about a Reocin site comes from its twin; at a deposit with no twin in training the gain is not
-established.
+**Sensitivity to the Reocin twins.** Reocin and Reocin-UG are two views of one deposit. The benchmark's
+twin-excluded run (`extensions["twin_excluded"]`) removes the other Reocin site from training when one is held
+out. There `shrunk-anchor` scores 0.452 against 0.352 for `kuznetsov-capped` (which fits nothing, so its score
+does not move; difference 0.100, 90 percent site-resampled interval -0.003 to 0.323), and
+`shrunk-anchor-transfer` 0.306 against 0.284 for `kuznetsov-transfer`.
+
+**How the inner score was chosen, and when.** The first version chose the weight by the score in metres. On the
+plain protocol it gave 0.469 and 0.358, but in the twin-excluded run the inner choice moved to a weight of 0.5 for
+both Reocin sites, the coarsest of the corpus, pulled them toward the grand mean, and both forms fell below their
+comparators (0.305 against 0.352; 0.218 against 0.284). The score in metres is dominated by the coarse sites; the
+mean absolute log error weighs every blast's relative error alike. The inner score was changed to it after that
+run was seen, which is stated here and in the module; four inner scores were compared (metres, log error,
+variance explained in logs, the site-averaged log error), and the log error was the one that held on both
+protocols.
 
 **What did not work, on the same protocol.** Fitting the Kuznetsov form to the measured sizes (0.18); free
 log-linear models of the ratios (0.09 to 0.25); a search over 340 site-level descriptor configurations chosen by

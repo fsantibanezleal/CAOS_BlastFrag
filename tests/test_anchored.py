@@ -40,7 +40,7 @@ def run(corpus):
 def test_published_anchor_reproduces_the_reference_score(run, corpus):
     _, _, _, s = run
     assert s.n_scored == 91
-    assert s.r2_identity == pytest.approx(0.469, abs=0.002)
+    assert s.r2_identity == pytest.approx(0.481, abs=0.002)
     _, _, _, ref = _loso(lambda: InSituCap(Kuznetsov()), corpus)
     assert ref.r2_identity == pytest.approx(0.352, abs=0.002)
 
@@ -48,7 +48,7 @@ def test_published_anchor_reproduces_the_reference_score(run, corpus):
 def test_transfer_anchor_reproduces_the_reference_score(corpus):
     _, _, _, s = _loso(ShrunkAnchorTransfer, corpus)
     assert s.n_scored == 91
-    assert s.r2_identity == pytest.approx(0.358, abs=0.002)
+    assert s.r2_identity == pytest.approx(0.361, abs=0.002)
     _, _, _, ref = _loso(KuznetsovTransfer, corpus)
     assert ref.r2_identity == pytest.approx(0.298, abs=0.002)
 

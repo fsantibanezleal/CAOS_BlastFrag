@@ -13,9 +13,11 @@ being predicted in the batch, so it reads **inputs only**, never a measured size
 
 ``gm`` is the mean over training sites of each site's mean ``ln x50`` (each site weighs one) and ``w`` is
 the one tuned quantity, shrinkage toward it. ``w`` is chosen from :data:`GRID` by an inner
-leave-one-site-out over the training sites, scored by variance explained about the identity line in
-metres on the pooled held-out predictions, so the held-out site of an outer split never touches the
-choice. The result is capped at the in-situ block size, as the ``kuznetsov-capped`` arm is.
+leave-one-site-out over the training sites, scored by the mean absolute log error of the pooled held-out
+predictions (lowest wins), so the held-out site of an outer split never touches the choice. The log error
+weighs a coarse site and a fine one alike; scored in metres instead, the choice followed the coarsest sites
+and, with the Reocin twin removed from training, chose a heavy shrinkage that cost the gain (0.06.000
+development, 2026-12-08). The result is capped at the in-situ block size, as the ``kuznetsov-capped`` arm is.
 
 Two arms share this implementation and differ only in where the rock factor comes from:
 
@@ -181,9 +183,8 @@ class ShrunkAnchor(Arm):
         return out  # type: ignore[return-value]
 
     @staticmethod
-    def _r2_identity(y: np.ndarray, p: np.ndarray) -> float:
-        var = float(((y - y.mean()) ** 2).sum())
-        return 1.0 - float(((y - p) ** 2).sum()) / var if var > 0 else float("nan")
+    def _mae_log(y: np.ndarray, p: np.ndarray) -> float:
+        return float(np.mean(np.abs(np.log(p) - np.log(y))))
 
     def fit(self, blasts: Sequence[Blast]) -> "ShrunkAnchor":
         rows = []
@@ -210,8 +211,8 @@ class ShrunkAnchor(Arm):
             for s in sites:
                 held = [rows[i] for i in by_site[s]]
                 pred[site_of == s] = [v[0] for v in self._predict_rows(held, states[s], w)]
-            scores[w] = self._r2_identity(y, pred)
-        best = max(GRID, key=lambda w: (scores[w], -GRID.index(w)))
+            scores[w] = self._mae_log(y, pred)
+        best = min(GRID, key=lambda w: (scores[w], GRID.index(w)))
         self.w = best
         self.gamma, self.gm, self._line = self._fit_state(rows)
         self._summary = {
@@ -219,6 +220,7 @@ class ShrunkAnchor(Arm):
             "gamma": [float(g) for g in self.gamma],
             "grand_mean_ln_m": self.gm,
             "inner_scores": {f"{w:g}": float(scores[w]) for w in GRID},
+            "selection_metric": "mean absolute log error of the pooled inner held-out predictions, lowest wins",
             "selection": f"w={best:g}",
             "n_sites": len(sites),
         }

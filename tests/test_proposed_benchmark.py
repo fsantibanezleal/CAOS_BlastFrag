@@ -101,9 +101,9 @@ def test_each_shrunk_anchor_arm_is_judged_against_its_declared_comparator(result
         assert comparison[arm]["score"] == verdict["score"]
         assert "w" in result.extensions["shrunk_anchor"]["full_corpus_fit"][arm]
     # The leave-one-site-out scores do not depend on the draw count: the reproduction of the exploration.
-    assert abs(proposed["shrunk-anchor"]["score"] - 0.469) < 0.002
+    assert abs(proposed["shrunk-anchor"]["score"] - 0.481) < 0.002
     assert abs(proposed["shrunk-anchor"]["comparator_score"] - 0.352) < 0.002
-    assert abs(proposed["shrunk-anchor-transfer"]["score"] - 0.358) < 0.002
+    assert abs(proposed["shrunk-anchor-transfer"]["score"] - 0.361) < 0.002
     assert abs(proposed["shrunk-anchor-transfer"]["comparator_score"] - 0.298) < 0.002
 
 

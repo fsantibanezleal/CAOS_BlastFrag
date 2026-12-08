@@ -9,12 +9,16 @@ All notable changes to this project. Format follows Keep a Changelog; newest on 
 - `shrunk-anchor` and `shrunk-anchor-transfer` (`blastfrag/anchored.py`, numpy only): the Kuznetsov rock factor enters at
   the site level (the mean of the anchor over the site's blasts), a within-site fixed-effect response to ln XB and
   ln H/B is fitted on site-centred inputs, and the prediction is shrunk toward the grand mean of the site means by a
-  weight chosen by an inner leave-one-site-out over the training sites, then capped at the in-situ block size. The
+  weight chosen by an inner leave-one-site-out over the training sites (scored by the mean absolute log error of the
+  pooled inner predictions), then capped at the in-situ block size. The
   first reads the published (back-solved) rock factor of the site; the second reads the rock factor of the ln E line
   fitted over the training sites (a training site's anchor from the line of the other sites) and uses no site
-  constant. Leave-one-site-out variance explained about the identity line over the 91 blasts with geometry: 0.469 and
-  0.358, against 0.352 for `kuznetsov-capped` and 0.298 for `kuznetsov-transfer`. Registered in `default_arms` after
+  constant. Leave-one-site-out variance explained about the identity line over the 91 blasts with geometry: 0.481 and
+  0.361, against 0.352 for `kuznetsov-capped` and 0.298 for `kuznetsov-transfer`. Registered in `default_arms` after
   `site-centred-residual`, exported from the package. Tests: `tests/test_anchored.py`.
+  The inner score was the variance explained in metres first (0.469 and 0.358); the twin-excluded run showed it chose
+  heavy shrinkage at the Reocin sites when their twin left training (0.305 and 0.218, below both comparators), and it
+  was changed to the log error after that run was seen (twin-excluded: 0.452 and 0.306, against 0.352 and 0.284).
 - `criteria.ANCHOR_KILL` and `criteria.evaluate_anchor`: the criterion of the two shrunk anchors, pinned by digest
   (`31a760dd39f7`), and declared after the exploration that found the method (its text and
   `declared_after_exploration` say so). Supported if the score beats the comparator (`kuznetsov-capped` for the

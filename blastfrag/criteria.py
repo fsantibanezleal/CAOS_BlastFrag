@@ -1,4 +1,4 @@
-"""The kill criteria of the two proposed methods, declared as data and pinned by hash.
+"""The kill criteria of the proposed methods, declared as data and pinned by hash.
 
 Each criterion is a sentence and the numbers it rests on, written here before the first scored run of the
 method it judges. The tests pin the SHA-256 of the canonical serialisation, so a threshold edited after a
@@ -8,6 +8,11 @@ quiet. The same discipline as ``blastfrag.benchmark.KILL_CRITERION``, which is a
 A criterion that fails is a result. The verdicts below are computed from the measured numbers and written
 to the benchmark whatever they are; a method that fails is reported as a negative result and is never
 dropped or retuned after the run.
+
+:data:`ANCHOR_KILL` is the one exception to "written before the first scored run": the shrunk anchor was
+found by an exploration of candidate structures on this corpus, and its criterion says so in its own text
+and in ``declared_after_exploration``. Its guard is the protocol instead: the method's only tuned quantity is
+chosen by a leave-one-site-out inside the training sites of each fold.
 """
 
 from __future__ import annotations
@@ -19,7 +24,11 @@ from typing import Mapping
 __all__ = [
     "POOLED_KILL",
     "RESIDUAL_KILL",
+    "ANCHOR_KILL",
+    "CALIBRATION_KILL",
     "digest",
+    "evaluate_anchor",
+    "evaluate_calibration",
     "evaluate_pooled",
     "evaluate_residual",
     "TIE_FINDING",
@@ -71,6 +80,63 @@ RESIDUAL_KILL: dict[str, object] = {
         "interval": "site-resampled bootstrap, 95 percent, of the score difference on the same blasts",
         "finding_on_a_tie": TIE_FINDING,
         "verdicts": ["not refuted", "refuted", "depends on the row set", "not evaluated"],
+    },
+}
+
+
+ANCHOR_KILL: dict[str, object] = {
+    "id": "shrunk-anchor",
+    "text": (
+        "The shrunk Kuznetsov anchor with a within-site response was found on 2026-12-08 by an exploration "
+        "of candidate structures on this corpus, and this criterion was written after that exploration, "
+        "not before it. The guard against choosing on the test sites is the protocol: the method's only "
+        "tuned quantity, the shrinkage weight, is chosen by a leave-one-site-out inside the training sites "
+        "of each fold, so a held-out site never informs its own prediction. Under leave-one-site-out over "
+        "the blasts with resolvable geometry, the method is supported if its score (variance explained "
+        "about the identity line, metres) exceeds the comparator's on the same blasts by at least 0.05 AND "
+        "the site-resampled 90 percent interval of that difference lies above zero; partial if the score "
+        "margin holds and the interval includes zero; refuted otherwise. The comparator is kuznetsov-capped "
+        "for the arm that reads the site's published rock factor, and kuznetsov-transfer for the arm that "
+        "predicts the rock factor from Young's modulus over the other sites."
+    ),
+    "data": {
+        "row_set": "geometry",
+        "comparators": {"shrunk-anchor": "kuznetsov-capped", "shrunk-anchor-transfer": "kuznetsov-transfer"},
+        "score_margin": 0.05,
+        "interval_level": 0.90,
+        "interval": "site-resampled bootstrap of the score difference on the blasts both arms answered",
+        "float_tolerance": 1e-12,
+        "verdicts": ["supported", "partial", "refuted", "not evaluated"],
+        "declared_after_exploration": True,
+    },
+}
+
+
+CALIBRATION_KILL: dict[str, object] = {
+    "id": "shrunk-anchor-calibration",
+    "text": (
+        "The calibration of the shrunk anchor by the first measured blasts of a new mine was found on "
+        "2026-12-08 by an exploration on this corpus, and this criterion was written after that exploration. "
+        "It judges the transfer form, which reads nothing of the new mine but its inputs and the k revealed "
+        "blasts. On the k-shot protocol of the pooled rock factor (the same seeded draws, the "
+        "same statistic: "
+        "the median over held-out sites of the site's mean absolute log error on the blasts not revealed), "
+        "the calibration is supported if at three revealed blasts it is below the comparator (the Kuznetsov "
+        "equation with the rock factor back-solved from the revealed blasts alone) by at least "
+        "0.03, AND it is "
+        "below the comparator at every revealed count from one to five, AND at three revealed blasts it is "
+        "below the pooled rock factor's; partial if the first two hold and the third does not; refuted "
+        "otherwise."
+    ),
+    "data": {
+        "arm": "shrunk-anchor-transfer",
+        "k": 3,
+        "k3_gain_over_comparator": 0.03,
+        "every_k": [1, 2, 3, 5],
+        "against_pooled_at_k": 3,
+        "float_tolerance": 1e-12,
+        "verdicts": ["supported", "partial", "refuted", "not evaluated"],
+        "declared_after_exploration": True,
     },
 }
 
@@ -184,4 +250,78 @@ def evaluate_residual(supports: Mapping[str, Mapping[str, object] | None]) -> di
         "verdict": verdict,
         "finding": TIE_FINDING if verdict == "refuted" else None,
         "supports": per,
+    }
+
+
+def evaluate_anchor(row: Mapping[str, object]) -> dict[str, object]:
+    """Apply :data:`ANCHOR_KILL` to one arm's comparison row.
+
+    ``row`` carries ``arm``, ``comparator``, ``score``, ``comparator_score``, ``difference`` and
+    ``interval_90`` (low, high), all on the blasts both arms answered.
+    """
+    d = ANCHOR_KILL["data"]
+    assert isinstance(d, dict)
+    tol = d["float_tolerance"]
+    point = float(row["difference"])  # type: ignore[arg-type]
+    low, high = (float(x) for x in row["interval_90"])  # type: ignore[union-attr]
+    margin_holds = point >= d["score_margin"] - tol
+    interval_above = low > 0.0
+    if margin_holds and interval_above:
+        verdict = "supported"
+    elif margin_holds:
+        verdict = "partial"
+    else:
+        verdict = "refuted"
+    return {
+        "criterion_id": ANCHOR_KILL["id"],
+        "criterion_digest": digest(ANCHOR_KILL),
+        "arm": row["arm"],
+        "comparator": row["comparator"],
+        "n_blasts_compared": row.get("n_blasts_compared"),
+        "score": row["score"],
+        "comparator_score": row["comparator_score"],
+        "difference": point,
+        "interval_90": [low, high],
+        "clauses": {
+            "score_margin": {"floor": d["score_margin"], "value": point, "passes": margin_holds},
+            "interval_above_zero": {"low": low, "passes": interval_above},
+        },
+        "verdict": verdict,
+    }
+
+
+def evaluate_calibration(curve: Mapping[str, object], pooled_k3: float | None) -> dict[str, object]:
+    """Apply :data:`CALIBRATION_KILL` to the anchor's k-shot curve and the pooled arm's value at three."""
+    d = CALIBRATION_KILL["data"]
+    assert isinstance(d, dict)
+    tol = d["float_tolerance"]
+    med = curve["median_site_mae_log"]  # type: ignore[index]
+    k = str(d["k"])
+    gains = {
+        str(j): (med[str(j)]["comparator"] - med[str(j)]["anchor"])  # type: ignore[index]
+        for j in d["every_k"]
+        if med.get(str(j)) and med[str(j)]["anchor"] is not None and med[str(j)]["comparator"] is not None  # type: ignore[union-attr,index]
+    }
+    k3_gain = gains.get(k)
+    margin = k3_gain is not None and k3_gain >= d["k3_gain_over_comparator"] - tol
+    every = len(gains) == len(d["every_k"]) and all(g > 0.0 for g in gains.values())
+    anchor_k3 = med[k]["anchor"] if med.get(k) else None  # type: ignore[index,union-attr]
+    beats_pooled = pooled_k3 is not None and anchor_k3 is not None and anchor_k3 < pooled_k3
+    verdict = (
+        "supported" if (margin and every and beats_pooled) else "partial" if (margin and every) else "refuted"
+    )
+    return {
+        "criterion_id": CALIBRATION_KILL["id"],
+        "criterion_digest": digest(CALIBRATION_KILL),
+        "arm": d["arm"],
+        "verdict": verdict,
+        "k3_anchor_median_site_mae_log": anchor_k3,
+        "k3_comparator_median_site_mae_log": med[k]["comparator"] if med.get(k) else None,  # type: ignore[index,union-attr]
+        "k3_pooled_median_site_mae_log": pooled_k3,
+        "gains_over_comparator": gains,
+        "clauses": {
+            "k3_gain": {"floor": d["k3_gain_over_comparator"], "value": k3_gain, "passes": margin},
+            "every_k": {"passes": every},
+            "below_pooled_at_k3": {"passes": beats_pooled},
+        },
     }

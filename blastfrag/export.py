@@ -144,10 +144,12 @@ def export_arm(arm: Arm, *, engine_version: str | None = None) -> dict[str, obje
     Supported: the published network, both support-vector variants, the random forest, gradient
     boosting, the stacking ensemble, the refitted power law, the transfer form of the Kuznetsov
     equation, the partially pooled rock factor, the site-centred residual learner, the Gaussian process
-    and the quantile boosting. Raises :class:`PortableError` for anything else or for an arm that was never
+    and the quantile boosting, and both shrunk Kuznetsov anchors. Raises :class:`PortableError` for anything
+    else or for an arm that was never
     fitted.
     """
     from . import __version__
+    from .anchored import ShrunkAnchor
     from .learned import (
         GaussianProcess,
         GradientBoosting,
@@ -279,6 +281,36 @@ def export_arm(arm: Arm, *, engine_version: str | None = None) -> dict[str, obje
             "trees": _hgb_trees(arm.model),
             "output": "factor = exp(anchor + correction); multiply by the Kuznetsov size at A = 1",
         }
+
+    if isinstance(arm, ShrunkAnchor):
+        if arm.w is None or arm.gamma is None or arm.gm is None:
+            raise PortableError("the shrunk anchor has not been fitted")
+        doc = base | {
+            "kind": "shrunk-anchor",
+            "transfer": bool(arm.transfer),
+            "w": float(arm.w),
+            "gamma": [float(g) for g in arm.gamma],
+            "grand_mean_ln_m": float(arm.gm),
+            "inputs": ["XB_m", "H_over_B"],
+            "site_mean": (
+                "three means over the blasts of the same site in the batch: ln of the Kuznetsov size at a "
+                "rock factor of one (metres), ln XB_m and ln H_over_B; passed to the reader as site_mean"
+            ),
+            "output": (
+                "ln x50 = (1 - w) (site level + gamma . (ln inputs - their site means)) + w grand mean, "
+                "x50 = min(exp(ln x50), XB_m); the site level is ln A plus the site mean of ln k1"
+            ),
+        }
+        if arm.transfer:
+            intercept, slope = arm._line  # type: ignore[misc]
+            doc["rock_factor"] = {
+                "intercept": intercept,
+                "slope": slope,
+                "form": "ln A = intercept + slope * ln E",
+            }
+        else:
+            doc["rock_factors"] = dict(sorted(arm.rock_factors.items()))
+        return doc
 
     if isinstance(arm, GaussianProcess):
         if arm.model is None:
@@ -534,6 +566,7 @@ def predict_portable(
     blast_or_features: Blast | Mapping[str, float] | Sequence[float],
     *,
     site_mean: Sequence[float] | None = None,
+    site: str | None = None,
 ) -> tuple[float | None, str | None]:
     """Predict the mean fragment size, in metres, from a portable document.
 
@@ -543,6 +576,8 @@ def predict_portable(
     seven ratios do not carry, so the consumer multiplies the factor by its own Kuznetsov size at a rock
     factor of one. The residual document also needs ``site_mean``: the mean of the six non-modulus inputs
     over the planned blasts of the site, in the order of its ``inputs``; without it the reader declines.
+    A ``shrunk-anchor`` document returns the size itself and needs ``site_mean`` (the site means of ln k1,
+    ln XB_m and ln H_over_B, as its ``site_mean`` field says); the published-factor form also needs ``site``.
     """
     if document.get("schema") != PORTABLE_SCHEMA:
         raise PortableError(f"unknown schema {document.get('schema')!r}")
@@ -567,6 +602,29 @@ def predict_portable(
         correction = document["baseline"] + sum(_walk_hgb(t, z) for t in document["trees"])
         anchor = _pooled_new_site(document["anchor"], math.log(by_name["E_GPa"]), blast_noise=False)
         return math.exp(anchor + correction), None
+
+    if kind == "shrunk-anchor":
+        if site_mean is None or len(site_mean) != 3:
+            return None, (
+                "the shrunk anchor needs site_mean, the site means of ln k1, ln XB and ln H/B of its blasts"
+            )
+        by_name = dict(zip(FEATURES, x))
+        if document["transfer"]:
+            rf = document["rock_factor"]
+            ln_a = rf["intercept"] + rf["slope"] * math.log(by_name["E_GPa"])
+        else:
+            factor = document["rock_factors"].get(site) if site is not None else None
+            if factor is None:
+                return None, f"no rock factor is available for {site}"
+            ln_a = math.log(factor)
+        level = ln_a + site_mean[0]
+        within = sum(
+            g * (math.log(by_name[name]) - m)
+            for g, name, m in zip(document["gamma"], document["inputs"], site_mean[1:])
+        )
+        w = document["w"]
+        value = min(math.exp((1.0 - w) * (level + within) + w * document["grand_mean_ln_m"]), by_name["XB_m"])
+        return _plausible(document, value)
 
     if kind == "gaussian-process":
         mean, sd = document["standardise"]["mean"], document["standardise"]["sd"]

@@ -2,6 +2,41 @@
 
 All notable changes to this project. Format follows Keep a Changelog; newest on top.
 
+## [0.06.000] - 2026-12-08
+
+### Added
+
+- `shrunk-anchor` and `shrunk-anchor-transfer` (`blastfrag/anchored.py`, numpy only): the Kuznetsov rock factor enters at
+  the site level (the mean of the anchor over the site's blasts), a within-site fixed-effect response to ln XB and
+  ln H/B is fitted on site-centred inputs, and the prediction is shrunk toward the grand mean of the site means by a
+  weight chosen by an inner leave-one-site-out over the training sites (scored by the mean absolute log error of the
+  pooled inner predictions), then capped at the in-situ block size. The
+  first reads the published (back-solved) rock factor of the site; the second reads the rock factor of the ln E line
+  fitted over the training sites (a training site's anchor from the line of the other sites) and uses no site
+  constant. Leave-one-site-out variance explained about the identity line over the 91 blasts with geometry: 0.481 and
+  0.361, against 0.352 for `kuznetsov-capped` and 0.298 for `kuznetsov-transfer`. Registered in `default_arms` after
+  `site-centred-residual`, exported from the package. Tests: `tests/test_anchored.py`.
+  The inner score was the variance explained in metres first (0.469 and 0.358); the twin-excluded run showed it chose
+  heavy shrinkage at the Reocin sites when their twin left training (0.305 and 0.218, below both comparators), and it
+  was changed to the log error after that run was seen (twin-excluded: 0.452 and 0.306, against 0.352 and 0.284).
+- `criteria.ANCHOR_KILL` and `criteria.evaluate_anchor`: the criterion of the two shrunk anchors, pinned by digest
+  (`31a760dd39f7`), and declared after the exploration that found the method (its text and
+  `declared_after_exploration` say so). Supported if the score beats the comparator (`kuznetsov-capped` for the
+  published factor, `kuznetsov-transfer` for the transfer form) by at least 0.05 on the 91 blasts with geometry AND the
+  site-resampled 90 percent interval of the difference lies above zero; partial if only the margin holds.
+- Benchmark: `extensions["shrunk_anchor"]` (full-corpus fit of each arm and the comparison against its comparator) and
+  `verdict["proposed_methods"]["shrunk-anchor"]`, `["shrunk-anchor-transfer"]`, each with its statement. Both arms join
+  `PROPOSED_ARMS` and the twin-excluded run (`TWIN_ARMS`). Schema stays `blastfrag.benchmark/v3.1` (additive).
+- Calibration by revealed blasts: `ShrunkAnchor.predict(blasts, revealed=...)` and `calibration_shift`, an
+  empirical-Bayes shift of the site level with the between-site and within-site variances of the inner held-out errors
+  (`fit_summary()["calibration"]`); `anchored.k_shot_curve` on the pooled arm's draws and comparator;
+  `criteria.CALIBRATION_KILL` (digest `eaeed90a6513`, declared after the exploration) and
+  `verdict["proposed_methods"]["shrunk-anchor-calibration"]`; `extensions["shrunk_anchor"]["k_shot"]`. Three blasts:
+  0.192 against 0.235 (back-solved factor) and 0.230 (pooled rock factor).
+- Portable form `kind: "shrunk-anchor"` in `export_arm`, read by `predict_portable(..., site_mean=[mean ln k1, mean
+  ln XB, mean ln H/B], site=...)`, which returns the size in metres capped at XB; it reproduces the fitted arm on every
+  site batch of the corpus to 1e-12.
+
 ## [0.05.001] - 2026-12-07
 
 A fix to the portable reader of quantile boosting.

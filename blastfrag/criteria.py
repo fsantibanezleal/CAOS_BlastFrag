@@ -25,8 +25,10 @@ __all__ = [
     "POOLED_KILL",
     "RESIDUAL_KILL",
     "ANCHOR_KILL",
+    "CALIBRATION_KILL",
     "digest",
     "evaluate_anchor",
+    "evaluate_calibration",
     "evaluate_pooled",
     "evaluate_residual",
     "TIE_FINDING",
@@ -103,6 +105,33 @@ ANCHOR_KILL: dict[str, object] = {
         "score_margin": 0.05,
         "interval_level": 0.90,
         "interval": "site-resampled bootstrap of the score difference on the blasts both arms answered",
+        "float_tolerance": 1e-12,
+        "verdicts": ["supported", "partial", "refuted", "not evaluated"],
+        "declared_after_exploration": True,
+    },
+}
+
+
+CALIBRATION_KILL: dict[str, object] = {
+    "id": "shrunk-anchor-calibration",
+    "text": (
+        "The calibration of the shrunk anchor by the first measured blasts of a new mine was found on "
+        "2026-12-08 by an exploration on this corpus, and this criterion was written after that exploration. "
+        "It judges the transfer form, which reads nothing of the new mine but its inputs and the k revealed "
+        "blasts. On the k-shot protocol of the pooled rock factor (the same seeded draws, the same statistic: "
+        "the median over held-out sites of the site's mean absolute log error on the blasts not revealed), "
+        "the calibration is supported if at three revealed blasts it is below the comparator (the Kuznetsov "
+        "equation with the rock factor back-solved from the revealed blasts alone) by at least 0.03, AND it is "
+        "below the comparator at every revealed count from one to five, AND at three revealed blasts it is "
+        "below the pooled rock factor's; partial if the first two hold and the third does not; refuted "
+        "otherwise."
+    ),
+    "data": {
+        "arm": "shrunk-anchor-transfer",
+        "k": 3,
+        "k3_gain_over_comparator": 0.03,
+        "every_k": [1, 2, 3, 5],
+        "against_pooled_at_k": 3,
         "float_tolerance": 1e-12,
         "verdicts": ["supported", "partial", "refuted", "not evaluated"],
         "declared_after_exploration": True,
@@ -256,4 +285,41 @@ def evaluate_anchor(row: Mapping[str, object]) -> dict[str, object]:
             "interval_above_zero": {"low": low, "passes": interval_above},
         },
         "verdict": verdict,
+    }
+
+
+def evaluate_calibration(curve: Mapping[str, object], pooled_k3: float | None) -> dict[str, object]:
+    """Apply :data:`CALIBRATION_KILL` to the anchor's k-shot curve and the pooled arm's value at three."""
+    d = CALIBRATION_KILL["data"]
+    assert isinstance(d, dict)
+    tol = d["float_tolerance"]
+    med = curve["median_site_mae_log"]  # type: ignore[index]
+    k = str(d["k"])
+    gains = {
+        str(j): (med[str(j)]["comparator"] - med[str(j)]["anchor"])  # type: ignore[index]
+        for j in d["every_k"]
+        if med.get(str(j)) and med[str(j)]["anchor"] is not None and med[str(j)]["comparator"] is not None  # type: ignore[union-attr,index]
+    }
+    k3_gain = gains.get(k)
+    margin = k3_gain is not None and k3_gain >= d["k3_gain_over_comparator"] - tol
+    every = len(gains) == len(d["every_k"]) and all(g > 0.0 for g in gains.values())
+    anchor_k3 = med[k]["anchor"] if med.get(k) else None  # type: ignore[index,union-attr]
+    beats_pooled = pooled_k3 is not None and anchor_k3 is not None and anchor_k3 < pooled_k3
+    verdict = (
+        "supported" if (margin and every and beats_pooled) else "partial" if (margin and every) else "refuted"
+    )
+    return {
+        "criterion_id": CALIBRATION_KILL["id"],
+        "criterion_digest": digest(CALIBRATION_KILL),
+        "arm": d["arm"],
+        "verdict": verdict,
+        "k3_anchor_median_site_mae_log": anchor_k3,
+        "k3_comparator_median_site_mae_log": med[k]["comparator"] if med.get(k) else None,  # type: ignore[index,union-attr]
+        "k3_pooled_median_site_mae_log": pooled_k3,
+        "gains_over_comparator": gains,
+        "clauses": {
+            "k3_gain": {"floor": d["k3_gain_over_comparator"], "value": k3_gain, "passes": margin},
+            "every_k": {"passes": every},
+            "below_pooled_at_k3": {"passes": beats_pooled},
+        },
     }

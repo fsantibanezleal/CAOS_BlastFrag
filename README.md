@@ -145,6 +145,11 @@ The criterion was written after the exploration that found the method, and says 
 from training when the other is held out, the published-factor form keeps its gain (0.452 against 0.352) and the
 transfer form a small one (0.306 against 0.284).
 
+A new mine that has measured a few blasts calibrates the anchor with them (`predict(blasts, revealed=...)`, an
+empirical-Bayes shift of the site's level). On the pooled rock factor's k-shot protocol, same draws, the median
+site's log error with three blasts revealed is 0.192, against 0.235 for the rock factor back-solved from those
+blasts and 0.230 for the pooled rock factor; it is lower than both at every count from one to five.
+
 ## Two methods of 0.5.0, and two published interval methods
 
 0.5.0 adds two methods that attack the site level, where 83.8 percent of the variance of `ln x50` lies, and judges

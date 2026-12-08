@@ -165,3 +165,47 @@ def test_the_portable_reader_reproduces_the_fitted_arm_on_every_site_batch(cls):
             assert math.isfinite(value)
             checked += 1
     assert checked == 91
+
+
+# ---------------------------------------------------------------------------------------------
+# Calibration by revealed blasts
+# ---------------------------------------------------------------------------------------------
+
+
+def test_calibration_moves_a_site_toward_its_revealed_blasts_and_reads_only_their_sizes():
+    corpus = bf.load_training_corpus()
+    site = "Akdaglar"
+    train = [b for b in corpus if b.site != site]
+    members = sorted((b for b in corpus if b.site == site), key=lambda b: b.blast_id)
+    arm = ShrunkAnchorTransfer().fit(train)
+    summary = arm.fit_summary()["calibration"]
+    assert summary["tau2"] > 0 and summary["sig2"] > 0
+    revealed, remaining = members[:3], members[3:]
+    plain = arm.predict(remaining + revealed)[: len(remaining)]  # the planned set: remaining and revealed
+    calibrated = arm.predict(remaining, revealed=revealed)
+    # the remaining blasts' own sizes never matter
+    blanked = [dataclasses.replace(b, x50_m=None) for b in remaining]
+    again = arm.predict(blanked, revealed=revealed)
+    assert [p.x50_m for p in again] == [p.x50_m for p in calibrated]
+    # the shift is the shrunk mean of the revealed blasts' log errors, with the cap applied after
+    own = arm.predict(remaining + revealed)[len(remaining):]
+    errors = [math.log(b.x50_m) - math.log(p.x50_m) for b, p in zip(revealed, own)]
+    shift = arm.calibration_shift(errors)
+    assert 0 < abs(shift) < abs(sum(errors) / len(errors))
+    for b, p0, p1 in zip(remaining, plain, calibrated):
+        assert p1.x50_m == pytest.approx(min(p0.x50_m * math.exp(shift), b.XB_m), rel=1e-12)
+    assert arm.calibration_shift([]) == 0.0
+
+
+def test_the_k_shot_curve_uses_the_pooled_draws_and_beats_the_back_solved_factor():
+    from blastfrag.anchored import k_shot_curve
+    from blastfrag.pooling import k_shot_curve as pooled_curve
+
+    corpus = bf.load_training_corpus()
+    ours = k_shot_curve(corpus, ShrunkAnchorTransfer, n_draws=5, seed=0)
+    theirs = pooled_curve(corpus, n_draws=5, seed=0, ks=(0, 1, 3))
+    for k in ("0", "1", "3"):
+        assert ours["median_site_mae_log"][k]["comparator"] == pytest.approx(
+            theirs["median_site_mae_log"][k]["comparator"], rel=1e-12
+        )
+        assert ours["median_site_mae_log"][k]["anchor"] < ours["median_site_mae_log"][k]["comparator"]

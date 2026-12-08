@@ -107,6 +107,15 @@ def test_each_shrunk_anchor_arm_is_judged_against_its_declared_comparator(result
     assert abs(proposed["shrunk-anchor-transfer"]["comparator_score"] - 0.298) < 0.002
 
 
+def test_the_calibration_by_revealed_blasts_gets_its_verdict(result):
+    verdict = result.verdict["proposed_methods"]["shrunk-anchor-calibration"]
+    assert verdict["criterion_digest"] == criteria.digest(criteria.CALIBRATION_KILL)
+    assert verdict["verdict"] in ("supported", "partial", "refuted")
+    assert verdict["statement"].startswith("The calibration of the shrunk anchor")
+    curve = result.extensions["shrunk_anchor"]["k_shot"]["shrunk-anchor-transfer"]
+    assert curve["ks"] == [0, 1, 2, 3, 5]
+
+
 def test_the_outcome_sentence_does_not_use_the_internal_tier_name(result):
     assert "classical" not in result.verdict["outcome"].lower()
 

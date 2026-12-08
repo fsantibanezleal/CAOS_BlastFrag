@@ -105,14 +105,51 @@ guard is the nested choice of the weight. Supported if the score beats the compa
 same blasts AND the site-resampled 90 percent interval of the difference lies above zero; partial if the margin
 holds and the interval includes zero; refuted otherwise.
 
-## 5. Running it elsewhere
+## 5. Calibrating a new mine with its first blasts
+
+A mine that has fired and measured $k$ blasts knows more than its inputs. `predict(blasts, revealed=...)`
+moves the site's level by an empirical-Bayes shift of the revealed blasts' log errors $e_1,\dots,e_k$
+(measured minus predicted, the site's design mean taken over the revealed and the planned blasts together):
+
+$$
+\delta \;=\; \bar e\;\frac{k/\sigma^2}{k/\sigma^2 + 1/\tau^2},
+\qquad
+\hat x_{50,i} \;=\; \min\!\big(\hat x^{(0)}_{50,i}\,e^{\delta},\; X_{B,i}\big),
+$$
+
+with $\tau^2$ the variance between sites of the mean inner held-out error at the chosen weight (how far a new
+site's level can sit from the prediction) and $\sigma^2$ the variance of a blast around its site's mean error,
+both from the same inner leave-one-site-out that chose $w$. One noisy blast moves the level a little; five move
+it most of the way. The revealed blasts never enter the fit.
+
+`anchored.k_shot_curve` scores it on the k-shot protocol of the pooled rock factor: the same seeded draws, the
+same comparator (the Kuznetsov equation with the rock factor back-solved from the $k$ blasts alone; at
+$k=0$ the transfer arm) and the same statistic (per site the mean over draws of the mean absolute log error of
+the blasts not revealed, then the median over sites). 100 draws, seed 0, transfer form:
+
+| Revealed blasts | Calibrated anchor | Back-solved factor | Pooled rock factor |
+|---|---|---|---|
+| 0 | 0.279 | 0.308 | 0.324 |
+| 1 | 0.224 | 0.277 | 0.276 |
+| 2 | 0.200 | 0.241 | 0.232 |
+| 3 | 0.192 | 0.235 | 0.230 |
+| 5 | 0.177 | 0.219 | 0.218 |
+
+The comparator column equals the pooled curve's own comparator to $10^{-12}$ (`tests/test_anchored.py`): the
+draws are the same. `criteria.CALIBRATION_KILL` (digest
+`eaeed90a6513a71e475a95bcfd07dda81007cb1f0deb6be21088233f2cef9986`, declared after the exploration) supports the
+calibration if at three blasts it is at least 0.03 below the back-solved factor, below it at every count from one
+to five, and below the pooled rock factor at three. The benchmark writes its verdict under
+`verdict["proposed_methods"]["shrunk-anchor-calibration"]`.
+
+## 6. Running it elsewhere
 
 `export_arm` writes `kind: "shrunk-anchor"` with $w$, $\boldsymbol\gamma$, $\bar m$ and either the per-site rock
 factors or the $\ln E$ line. `predict_portable(document, blast, site_mean=[mean ln k, mean ln X_B, mean ln H/B],
 site=...)` returns the size in metres; it reproduces the fitted arm on every site batch of the corpus to
 $10^{-12}$ (`tests/test_anchored.py`).
 
-## 6. Limits
+## 7. Limits
 
 - Miami publishes no hole diameter: the anchor cannot be computed and both arms abstain there.
 - Ten sites. The weight is chosen on nine at a time; the intervals of the gain are wide and the twin removal

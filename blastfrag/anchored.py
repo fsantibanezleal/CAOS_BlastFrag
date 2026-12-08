@@ -43,7 +43,7 @@ from .models import Arm
 from .rockfactor import SITE_ROCK_FACTOR
 from .types import Blast, Prediction
 
-__all__ = ["GRID", "MIN_SITES", "ShrunkAnchor", "ShrunkAnchorTransfer"]
+__all__ = ["GRID", "MIN_SITES", "ShrunkAnchor", "ShrunkAnchorTransfer", "k_shot_curve"]
 
 GRID: tuple[float, ...] = (0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6)
 """Candidate shrinkage weights toward the grand mean; ties in the inner score keep the first."""
@@ -110,6 +110,8 @@ class ShrunkAnchor(Arm):
         self.gamma: np.ndarray | None = None
         self.gm: float | None = None
         self._line: tuple[float, float] | None = None
+        self.tau2: float | None = None
+        self.sig2: float | None = None
         self._summary: dict[str, object] = {}
 
     # -- resolution ----------------------------------------------------------------------------
@@ -206,14 +208,24 @@ class ShrunkAnchor(Arm):
         # Inner leave-one-site-out: the state of each fold is fitted without the inner held-out site.
         states = {s: self._fit_state([r for r in rows if r.site != s]) for s in sites}
         scores: dict[float, float] = {}
+        preds: dict[float, np.ndarray] = {}
         for w in GRID:
             pred = np.full(len(rows), np.nan)
             for s in sites:
                 held = [rows[i] for i in by_site[s]]
                 pred[site_of == s] = [v[0] for v in self._predict_rows(held, states[s], w)]
             scores[w] = self._mae_log(y, pred)
+            preds[w] = pred
         best = min(GRID, key=lambda w: (scores[w], GRID.index(w)))
         self.w = best
+        # The variance components of the calibration, from the inner held-out errors at the chosen weight:
+        # tau2 between the sites' mean errors (how far a new site's level can sit from the prediction), sig2
+        # of a blast around its site's mean error.
+        err = np.log(y) - np.log(preds[best])
+        site_err = {s: float(err[site_of == s].mean()) for s in sites}
+        self.tau2 = max(float(np.var(list(site_err.values()), ddof=1)), 1e-6)
+        within = np.array([e - site_err[s] for e, s in zip(err, site_of)])
+        self.sig2 = max(float((within ** 2).sum() / (len(rows) - len(sites))), 1e-6)
         self.gamma, self.gm, self._line = self._fit_state(rows)
         self._summary = {
             "w": best,
@@ -223,6 +235,7 @@ class ShrunkAnchor(Arm):
             "selection_metric": "mean absolute log error of the pooled inner held-out predictions, lowest wins",
             "selection": f"w={best:g}",
             "n_sites": len(sites),
+            "calibration": {"tau2": self.tau2, "sig2": self.sig2},
         }
         if self._line is not None:
             self._summary["rock_factor_line"] = {"intercept": self._line[0], "slope": self._line[1]}
@@ -236,10 +249,30 @@ class ShrunkAnchor(Arm):
     def predict_one(self, blast: Blast) -> Prediction:
         return self.predict([blast])[0]
 
-    def predict(self, blasts: Sequence[Blast]) -> list[Prediction]:
-        """One prediction per blast, in order. Never reads a measured size: only the inputs."""
+    def calibration_shift(self, observed_ln_error: Sequence[float]) -> float:
+        """The empirical-Bayes shift of a site's level from the log errors of its k revealed blasts.
+
+        ``mean(error) * (k / sig2) / (k / sig2 + 1 / tau2)``: the revealed blasts' mean error, believed in
+        proportion to how much k blasts say against how far a site's level can sit from the prediction.
+        """
+        k = len(observed_ln_error)
+        if k == 0 or self.tau2 is None or self.sig2 is None:
+            return 0.0
+        precision = k / self.sig2
+        return float(np.mean(observed_ln_error)) * precision / (precision + 1.0 / self.tau2)
+
+    def predict(self, blasts: Sequence[Blast], revealed: Sequence[Blast] | None = None) -> list[Prediction]:
+        """One prediction per blast, in order. Reads a measured size only of the ``revealed`` blasts.
+
+        Without ``revealed`` the prediction uses the inputs only. With it (blasts of the same sites whose size
+        was measured, not among ``blasts``), each site's level is moved by :meth:`calibration_shift` of the
+        revealed blasts' log errors, the site mean of the design being taken over the predicted and the
+        revealed blasts together (the site's planned set).
+        """
         if self.w is None or self.gamma is None or self.gm is None:
             return [self._abstain(b, "the shrunk anchor has not been fitted") for b in blasts]
+        if revealed:
+            return self._predict_calibrated(blasts, revealed)
         out: list[Prediction | None] = [None] * len(blasts)
         rows: list[_Row] = []
         pos: list[int] = []
@@ -266,6 +299,118 @@ class ShrunkAnchor(Arm):
                 },
             )
         return out  # type: ignore[return-value]
+
+
+    def _predict_calibrated(self, blasts: Sequence[Blast], revealed: Sequence[Blast]) -> list[Prediction]:
+        known = [b for b in revealed if b.x50_m is not None and self._resolve(b, training=False)[0] is not None]
+        base = self.predict(list(blasts) + known)
+        plain, own = base[: len(blasts)], base[len(blasts):]
+        errors: dict[str, list[float]] = {}
+        for b, pred in zip(known, own):
+            if pred.x50_m is not None:
+                errors.setdefault(b.site, []).append(float(np.log(b.x50_m) - np.log(pred.x50_m)))
+        shifts = {site: self.calibration_shift(e) for site, e in errors.items()}
+        out: list[Prediction] = []
+        for b, pred in zip(blasts, plain):
+            if pred.x50_m is None or b.site not in shifts:
+                out.append(pred)
+                continue
+            raw = float(pred.x50_m * np.exp(shifts[b.site]))
+            detail = dict(pred.detail or {}) | {
+                "calibration_shift_ln": shifts[b.site],
+                "n_revealed": len(errors[b.site]),
+                "capped": raw > b.XB_m,
+            }
+            out.append(self._guarded(b, min(raw, b.XB_m), detail=detail))
+        return out
+
+
+def k_shot_curve(
+    blasts: Sequence[Blast],
+    arm_class: type[ShrunkAnchor],
+    *,
+    ks: Sequence[int] = (0, 1, 2, 3, 5),
+    n_draws: int = 100,
+    seed: int = 0,
+) -> dict[str, object]:
+    """How many measured blasts calibrate a new mine, for a shrunk anchor: the same draws as
+    :func:`blastfrag.pooling.k_shot_curve` (seeded by site index, ``k`` and draw), the same comparator (the
+    Kuznetsov equation with the rock factor back-solved from the ``k`` blasts alone; at ``k = 0`` the
+    transfer arm), and the same statistic (per site the mean over draws of the mean absolute log error of
+    the blasts not revealed; then the median over sites).
+
+    The arm is fitted once per held-out site on the other sites; the revealed blasts never enter the fit,
+    only :meth:`ShrunkAnchor.calibration_shift`.
+    """
+    import random
+
+    from .metrics import distribution_score
+    from .models import KuznetsovTransfer
+    from .pooling import _comparator_predictions, _resolvable
+
+    rows = _resolvable(blasts)
+    by_site: dict[str, list[Blast]] = {}
+    for blast in rows:
+        by_site.setdefault(blast.site, []).append(blast)
+    sites = sorted(by_site)
+    arms = {}
+    for site in sites:
+        try:
+            arms[site] = arm_class().fit([b for b in rows if b.site != site])
+        except ValueError:
+            arms[site] = None
+    per_site: dict[str, dict[str, dict]] = {site: {} for site in sites}
+    median: dict[str, dict[str, object]] = {}
+    for k in ks:
+        skipped: list[str] = []
+        for index, site in enumerate(sites):
+            members = sorted(by_site[site], key=lambda b: b.blast_id)
+            arm = arms[site]
+            if k > len(members) - 1 or arm is None:
+                skipped.append(site)
+                per_site[site][str(k)] = {"skipped": True, "n_draws": 0}
+                continue
+            a_mae, c_mae = [], []
+            if k == 0:
+                a_pred = arm.predict(members)
+                c_pred = KuznetsovTransfer().fit([b for b in rows if b.site != site]).predict(members)
+                a_mae.append(distribution_score(members, a_pred)["mae_log"])
+                c_mae.append(distribution_score(members, c_pred)["mae_log"])
+            else:
+                for d in range(n_draws):
+                    rng = random.Random(seed + 1_000_003 * index + 10_007 * k + d)
+                    revealed = rng.sample(members, k)
+                    ids = {b.blast_id for b in revealed}
+                    remaining = [b for b in members if b.blast_id not in ids]
+                    a_mae.append(distribution_score(remaining, arm.predict(remaining, revealed=revealed))["mae_log"])
+                    c_mae.append(
+                        distribution_score(remaining, _comparator_predictions(remaining, revealed))["mae_log"]
+                    )
+            a_vals = [v for v in a_mae if v is not None]
+            c_vals = [v for v in c_mae if v is not None]
+            per_site[site][str(k)] = {
+                "skipped": False,
+                "n_draws": len(a_mae),
+                "anchor_mae_log": float(np.mean(a_vals)) if a_vals else None,
+                "comparator_mae_log": float(np.mean(c_vals)) if c_vals else None,
+            }
+        kept = [per_site[s][str(k)] for s in sites if not per_site[s][str(k)]["skipped"]]
+        a = [v["anchor_mae_log"] for v in kept if v["anchor_mae_log"] is not None]
+        c = [v["comparator_mae_log"] for v in kept if v["comparator_mae_log"] is not None]
+        median[str(k)] = {
+            "anchor": float(np.median(a)) if a else None,
+            "comparator": float(np.median(c)) if c else None,
+            "n_sites": len(kept),
+            "skipped_sites": skipped,
+        }
+    return {
+        "arm": arm_class.name,
+        "ks": [int(k) for k in ks],
+        "n_draws": n_draws,
+        "seed": seed,
+        "median_site_mae_log": median,
+        "per_site": per_site,
+    }
 
 
 class ShrunkAnchorTransfer(ShrunkAnchor):

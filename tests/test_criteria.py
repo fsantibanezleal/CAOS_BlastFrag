@@ -187,3 +187,24 @@ def test_the_anchor_verdict_follows_its_two_clauses(difference, low, high, expec
     assert verdict["verdict"] == expected
     assert verdict["criterion_digest"] == ANCHOR_DIGEST
     assert verdict["interval_90"] == [low, high]
+
+
+CALIBRATION_DIGEST = "eaeed90a6513a71e475a95bcfd07dda81007cb1f0deb6be21088233f2cef9986"
+
+
+def _curve(anchor: dict, comparator: dict) -> dict:
+    return {"median_site_mae_log": {k: {"anchor": anchor[k], "comparator": comparator[k]} for k in anchor}}
+
+
+def test_the_calibration_criterion_is_pinned_and_follows_its_three_clauses():
+    assert criteria.digest(criteria.CALIBRATION_KILL) == CALIBRATION_DIGEST
+    assert criteria.CALIBRATION_KILL["data"]["declared_after_exploration"] is True
+    comp = {"1": 0.28, "2": 0.24, "3": 0.235, "5": 0.22}
+    good = {"1": 0.22, "2": 0.20, "3": 0.19, "5": 0.18}
+    assert criteria.evaluate_calibration(_curve(good, comp), 0.23)["verdict"] == "supported"
+    assert criteria.evaluate_calibration(_curve(good, comp), 0.18)["verdict"] == "partial"
+    assert criteria.evaluate_calibration(_curve(good, comp), None)["verdict"] == "partial"
+    small = dict(good, **{"3": 0.21})
+    assert criteria.evaluate_calibration(_curve(small, comp), 0.23)["verdict"] == "refuted"
+    worse_at_one = dict(good, **{"1": 0.29})
+    assert criteria.evaluate_calibration(_curve(worse_at_one, comp), 0.23)["verdict"] == "refuted"

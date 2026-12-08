@@ -986,9 +986,14 @@ def _extensions(
 
     anchor_names = [n for n in criteria.ANCHOR_KILL["data"]["comparators"] if n in arms]  # type: ignore[index]
     if anchor_names:
+        from .anchored import k_shot_curve as anchor_k_shot
+
         out["shrunk_anchor"] = {
             "full_corpus_fit": {n: arms[n]().fit(blasts).fit_summary() for n in anchor_names},
             "comparison": _anchor_comparison(kept, n_boot=n_boot, boot_seed=boot_seed),
+            "k_shot": {
+                n: anchor_k_shot(blasts, type(arms[n]()), n_draws=draws, seed=seed) for n in anchor_names
+            },
         }
 
     twin_names = [name for name in TWIN_ARMS if name in arms]
@@ -1075,6 +1080,26 @@ def _proposed_verdicts(grouped: ProtocolResult, added: dict[str, object]) -> dic
         evaluated = criteria.evaluate_anchor(row)
         evaluated["statement"] = _anchor_statement(evaluated)
         out[name] = evaluated
+
+    calibrated = criteria.CALIBRATION_KILL["data"]["arm"]  # type: ignore[index]
+    if calibrated in arms:
+        curve = ((added.get("shrunk_anchor") or {}).get("k_shot") or {}).get(calibrated)  # type: ignore[union-attr]
+        pooled_shot = (added.get("pooled_rock_factor") or {}).get("k_shot")  # type: ignore[union-attr]
+        if curve is None:
+            out["shrunk-anchor-calibration"] = {
+                "criterion_id": criteria.CALIBRATION_KILL["id"],
+                "criterion_digest": criteria.digest(criteria.CALIBRATION_KILL),
+                "arm": calibrated,
+                "verdict": "not evaluated",
+                "reason": "the extensions were not run",
+            }
+        else:
+            pooled_k3 = None
+            if pooled_shot is not None:
+                pooled_k3 = pooled_shot["median_site_mae_log"].get("3", {}).get("pooled")
+            evaluated = criteria.evaluate_calibration(curve, pooled_k3)
+            evaluated["statement"] = _calibration_statement(evaluated)
+            out["shrunk-anchor-calibration"] = evaluated
     return out
 
 
@@ -1125,6 +1150,21 @@ def _anchor_statement(v: dict) -> str:
         f"found it. On the blasts with resolvable geometry it scores {v['score']:.3f} against "
         f"{v['comparator_score']:.3f} for {v['comparator']}, a difference of {v['difference']:.3f} (90 percent "
         f"site-resampled interval {low:.3f} to {high:.3f}; needed 0.05 and an interval above zero)."
+    )
+
+
+
+def _calibration_statement(v: dict) -> str:
+    pooled = v["k3_pooled_median_site_mae_log"]
+    pooled_text = "was not run" if pooled is None else f"is {pooled:.3f}"
+    gains = ", ".join(f"{g:.3f} at {k}" for k, g in v["gains_over_comparator"].items())
+    return (
+        f"The calibration of the shrunk anchor by a new mine's first blasts is {v['verdict']} by its criterion, "
+        f"declared after the exploration that found it. With three blasts revealed, the median site's mean "
+        f"absolute log error is {v['k3_anchor_median_site_mae_log']:.3f}, against "
+        f"{v['k3_comparator_median_site_mae_log']:.3f} for the rock factor back-solved from those blasts "
+        f"(needed 0.03 lower); the pooled rock factor's {pooled_text}. Gain over the back-solved factor by "
+        f"revealed count: {gains}."
     )
 
 

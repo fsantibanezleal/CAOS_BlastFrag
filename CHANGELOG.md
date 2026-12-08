@@ -27,6 +27,12 @@ All notable changes to this project. Format follows Keep a Changelog; newest on 
 - Benchmark: `extensions["shrunk_anchor"]` (full-corpus fit of each arm and the comparison against its comparator) and
   `verdict["proposed_methods"]["shrunk-anchor"]`, `["shrunk-anchor-transfer"]`, each with its statement. Both arms join
   `PROPOSED_ARMS` and the twin-excluded run (`TWIN_ARMS`). Schema stays `blastfrag.benchmark/v3.1` (additive).
+- Calibration by revealed blasts: `ShrunkAnchor.predict(blasts, revealed=...)` and `calibration_shift`, an
+  empirical-Bayes shift of the site level with the between-site and within-site variances of the inner held-out errors
+  (`fit_summary()["calibration"]`); `anchored.k_shot_curve` on the pooled arm's draws and comparator;
+  `criteria.CALIBRATION_KILL` (digest `eaeed90a6513`, declared after the exploration) and
+  `verdict["proposed_methods"]["shrunk-anchor-calibration"]`; `extensions["shrunk_anchor"]["k_shot"]`. Three blasts:
+  0.192 against 0.235 (back-solved factor) and 0.230 (pooled rock factor).
 - Portable form `kind: "shrunk-anchor"` in `export_arm`, read by `predict_portable(..., site_mean=[mean ln k1, mean
   ln XB, mean ln H/B], site=...)`, which returns the size in metres capped at XB; it reproduces the fitted arm on every
   site batch of the corpus to 1e-12.

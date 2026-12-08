@@ -23,6 +23,8 @@ the model fails, and records anything the source did not print.
     correction of the design response on inputs centred within each site.
 11. [The kill criteria](methods/11_kill-criteria.md) of the two methods, declared as data before the run.
 12. [Interval arms](methods/12_interval-arms.md), Gaussian process regression and quantile gradient boosting.
+13. [The shrunk Kuznetsov anchor](methods/13_shrunk-anchor.md), a method of this package: the Kuznetsov level of
+    the site, a within-site response, shrinkage chosen by a nested leave-one-site-out.
 
 ## The ladder at a glance
 

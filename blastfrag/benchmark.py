@@ -820,12 +820,23 @@ def _verdict(
 # The two proposed methods: what they add beside the arms, and their declared kill criteria
 # ---------------------------------------------------------------------------------------------
 
-PROPOSED_ARMS: tuple[str, ...] = ("pooled-rock-factor", "site-centred-residual")
+PROPOSED_ARMS: tuple[str, ...] = (
+    "pooled-rock-factor",
+    "site-centred-residual",
+    "shrunk-anchor",
+    "shrunk-anchor-transfer",
+)
 """The methods of this package. Each is judged by its own declared criterion (:mod:`blastfrag.criteria`),
 never
 by the criterion on the published learned predictors, whose arm set stays the published one."""
 
-TWIN_ARMS: tuple[str, ...] = ("kuznetsov-transfer", "pooled-rock-factor", "site-centred-residual")
+TWIN_ARMS: tuple[str, ...] = (
+    "kuznetsov-transfer",
+    "pooled-rock-factor",
+    "site-centred-residual",
+    "shrunk-anchor",
+    "shrunk-anchor-transfer",
+)
 """The arms re-scored with the twin of each held-out site removed from training."""
 
 PRIOR_SWEEP_DRAWS = 30
@@ -888,6 +899,52 @@ def _residual_comparison(
     return out
 
 
+def _anchor_comparison(
+    kept: dict[str, tuple[list[Blast], list[Prediction]]], *, n_boot: int, boot_seed: int
+) -> dict[str, dict | None]:
+    """Each shrunk-anchor arm against its declared comparator, on the blasts with resolvable geometry.
+
+    The difference and its site-resampled interval (the level of :data:`criteria.ANCHOR_KILL`) are taken on
+    the blasts both arms answered, so the two arms are compared on the same blasts.
+    """
+    data = criteria.ANCHOR_KILL["data"]
+    assert isinstance(data, dict)
+    keep = SUPPORTS[data["row_set"]]
+    out: dict[str, dict | None] = {}
+    for name, comparator in data["comparators"].items():
+        if name not in kept or comparator not in kept:
+            continue
+        tested, a_all = kept[name]
+        by_b = {p.blast_id: p for p in kept[comparator][1]}
+        by_a = {p.blast_id: p for p in a_all}
+        rows = [b for b in tested if keep(b)]
+        a_preds = [by_a[b.blast_id] for b in rows]
+        b_preds = [by_b[b.blast_id] for b in rows]
+        common = [b for b, pa, pb in zip(rows, a_preds, b_preds) if not pa.abstained and not pb.abstained]
+        entry: dict[str, object] = {
+            "arm": name,
+            "comparator": comparator,
+            "row_set": data["row_set"],
+            "n_blasts_compared": len(common),
+            "score": score(common, a_preds).r2_identity,
+            "comparator_score": score(common, b_preds).r2_identity,
+            "difference": None,
+            "interval_90": None,
+            "n_boot": n_boot,
+            "boot_seed": boot_seed,
+        }
+        if n_boot > 0 and len(common) >= 2:
+            try:
+                point, low, high = bootstrap_difference_interval(
+                    rows, a_preds, b_preds, n_boot=n_boot, level=data["interval_level"], seed=boot_seed
+                )
+                entry.update({"difference": point, "interval_90": [low, high]})
+            except ValueError:
+                pass
+        out[name] = entry
+    return out
+
+
 def _extensions(
     blasts: Sequence[Blast],
     arms: dict[str, Callable[[], Arm]],
@@ -927,6 +984,18 @@ def _extensions(
             "comparison": _residual_comparison(kept, n_boot=n_boot, boot_seed=boot_seed),
         }
 
+    anchor_names = [n for n in criteria.ANCHOR_KILL["data"]["comparators"] if n in arms]  # type: ignore[index]
+    if anchor_names:
+        from .anchored import k_shot_curve as anchor_k_shot
+
+        out["shrunk_anchor"] = {
+            "full_corpus_fit": {n: arms[n]().fit(blasts).fit_summary() for n in anchor_names},
+            "comparison": _anchor_comparison(kept, n_boot=n_boot, boot_seed=boot_seed),
+            "k_shot": {
+                n: anchor_k_shot(blasts, type(arms[n]()), n_draws=draws, seed=seed) for n in anchor_names
+            },
+        }
+
     twin_names = [name for name in TWIN_ARMS if name in arms]
     if twin_names and grouped is not None:
         splits = list(leave_one_site_out_twin_excluded(blasts))
@@ -951,7 +1020,7 @@ def _extensions(
 
 
 def _proposed_verdicts(grouped: ProtocolResult, added: dict[str, object]) -> dict[str, object]:
-    """Apply the two declared kill criteria to the measured numbers, and say what the result is."""
+    """Apply the declared kill criteria to the measured numbers, and say what the result is."""
     arms = grouped.by_arm()
     out: dict[str, object] = {}
 
@@ -993,6 +1062,46 @@ def _proposed_verdicts(grouped: ProtocolResult, added: dict[str, object]) -> dic
             evaluated = criteria.evaluate_residual(comparison)
             evaluated["statement"] = _residual_statement(evaluated)
         out["site-centred-residual"] = evaluated
+
+    comparison = (added.get("shrunk_anchor") or {}).get("comparison") or {}  # type: ignore[union-attr]
+    for name in criteria.ANCHOR_KILL["data"]["comparators"]:  # type: ignore[index]
+        if name not in arms:
+            continue
+        row = comparison.get(name)
+        if row is None or row.get("interval_90") is None:
+            out[name] = {
+                "criterion_id": criteria.ANCHOR_KILL["id"],
+                "criterion_digest": criteria.digest(criteria.ANCHOR_KILL),
+                "arm": name,
+                "verdict": "not evaluated",
+                "reason": (
+                    "the extensions were not run" if row is None else "the comparison could not be scored"
+                ),
+            }
+            continue
+        evaluated = criteria.evaluate_anchor(row)
+        evaluated["statement"] = _anchor_statement(evaluated)
+        out[name] = evaluated
+
+    calibrated = criteria.CALIBRATION_KILL["data"]["arm"]  # type: ignore[index]
+    if calibrated in arms:
+        curve = ((added.get("shrunk_anchor") or {}).get("k_shot") or {}).get(calibrated)  # type: ignore[union-attr]
+        pooled_shot = (added.get("pooled_rock_factor") or {}).get("k_shot")  # type: ignore[union-attr]
+        if curve is None:
+            out["shrunk-anchor-calibration"] = {
+                "criterion_id": criteria.CALIBRATION_KILL["id"],
+                "criterion_digest": criteria.digest(criteria.CALIBRATION_KILL),
+                "arm": calibrated,
+                "verdict": "not evaluated",
+                "reason": "the extensions were not run",
+            }
+        else:
+            pooled_k3 = None
+            if pooled_shot is not None:
+                pooled_k3 = pooled_shot["median_site_mae_log"].get("3", {}).get("pooled")
+            evaluated = criteria.evaluate_calibration(curve, pooled_k3)
+            evaluated["statement"] = _calibration_statement(evaluated)
+            out["shrunk-anchor-calibration"] = evaluated
     return out
 
 
@@ -1028,6 +1137,41 @@ def _residual_statement(v: dict) -> str:
     if v["finding"]:
         parts.append(f"Finding: {v['finding']}.")
     return " ".join(parts)
+
+
+ANCHOR_NAMES: dict[str, str] = {
+    "shrunk-anchor": "The shrunk Kuznetsov anchor with the site's published rock factor",
+    "shrunk-anchor-transfer": (
+        "The shrunk Kuznetsov anchor with the rock factor predicted from Young's modulus"
+    ),
+}
+
+
+def _anchor_statement(v: dict) -> str:
+    low, high = v["interval_90"]
+    return (
+        f"{ANCHOR_NAMES[v['arm']]} is {v['verdict']} by its criterion, declared after the exploration that "
+        f"found it. On the blasts with resolvable geometry it scores {v['score']:.3f} against "
+        f"{v['comparator_score']:.3f} for {v['comparator']}, a difference of "
+        f"{v['difference']:.3f} (90 percent "
+        f"site-resampled interval {low:.3f} to {high:.3f}; needed 0.05 and an interval above zero)."
+    )
+
+
+def _calibration_statement(v: dict) -> str:
+    def at3(value: float | None) -> str:
+        return "not scored" if value is None else f"{value:.3f}"
+
+    gains = ", ".join(f"{g:.3f} at {k}" for k, g in v["gains_over_comparator"].items()) or "none scored"
+    return (
+        f"The calibration of the shrunk anchor by a new mine's first blasts is {v['verdict']} by "
+        "its criterion, "
+        f"declared after the exploration that found it. With three blasts revealed, the median site's mean "
+        f"absolute log error is {at3(v['k3_anchor_median_site_mae_log'])}, against "
+        f"{at3(v['k3_comparator_median_site_mae_log'])} for the rock factor back-solved from those blasts "
+        f"(needed 0.03 lower) and {at3(v['k3_pooled_median_site_mae_log'])} for the pooled rock factor. Gain "
+        f"over the back-solved factor by revealed count: {gains}."
+    )
 
 
 def _outcome(on: dict, depends: bool, verdict: dict) -> str:
@@ -1220,6 +1364,7 @@ def default_arms(*, include_learned: bool = True) -> dict[str, Callable[[], Arm]
     in-situ cap does change the mean size where the classical prediction exceeds the block, so its arm
     on the classical equation is benchmarked, as a declared choice rather than a published relation.
     """
+    from .anchored import ShrunkAnchor, ShrunkAnchorTransfer
     from .models import (
         GroupDiscriminant,
         InSituCap,
@@ -1270,4 +1415,6 @@ def default_arms(*, include_learned: bool = True) -> dict[str, Callable[[], Arm]
     arms["pooled-rock-factor"] = PooledRockFactor
     if include_learned:
         arms["site-centred-residual"] = SiteCentredResidual
+    arms["shrunk-anchor"] = ShrunkAnchor
+    arms["shrunk-anchor-transfer"] = ShrunkAnchorTransfer
     return arms

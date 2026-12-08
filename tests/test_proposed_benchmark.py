@@ -44,7 +44,8 @@ def test_the_new_arms_are_in_the_default_ladder_after_every_earlier_arm():
     names = list(default_arms())
     for arm in NEW_ARMS:
         assert arm in names
-    assert names[-1] == "site-centred-residual" and names[-2] == "pooled-rock-factor"
+    assert names[-3:] == ["site-centred-residual", "shrunk-anchor", "shrunk-anchor-transfer"]
+    assert names[-4] == "pooled-rock-factor"
     assert names.index("stacking") < names.index("gaussian-process") < names.index("quantile-boosting")
 
 
@@ -85,6 +86,36 @@ def test_each_proposed_method_gets_a_computed_verdict_with_the_digest_of_its_cri
     assert pooled["statement"] and residual["statement"]
 
 
+def test_each_shrunk_anchor_arm_is_judged_against_its_declared_comparator(result):
+    proposed = result.verdict["proposed_methods"]
+    comparison = result.extensions["shrunk_anchor"]["comparison"]
+    for arm, comparator in criteria.ANCHOR_KILL["data"]["comparators"].items():
+        verdict = proposed[arm]
+        assert verdict["criterion_digest"] == criteria.digest(criteria.ANCHOR_KILL)
+        assert verdict["comparator"] == comparator
+        assert verdict["verdict"] in ("supported", "partial", "refuted")
+        assert verdict["n_blasts_compared"] == 91
+        low, high = verdict["interval_90"]
+        assert low <= verdict["difference"] <= high
+        assert verdict["statement"].startswith(bf.benchmark.ANCHOR_NAMES[arm])
+        assert comparison[arm]["score"] == verdict["score"]
+        assert "w" in result.extensions["shrunk_anchor"]["full_corpus_fit"][arm]
+    # The leave-one-site-out scores do not depend on the draw count: the reproduction of the exploration.
+    assert abs(proposed["shrunk-anchor"]["score"] - 0.481) < 0.002
+    assert abs(proposed["shrunk-anchor"]["comparator_score"] - 0.352) < 0.002
+    assert abs(proposed["shrunk-anchor-transfer"]["score"] - 0.361) < 0.002
+    assert abs(proposed["shrunk-anchor-transfer"]["comparator_score"] - 0.298) < 0.002
+
+
+def test_the_calibration_by_revealed_blasts_gets_its_verdict(result):
+    verdict = result.verdict["proposed_methods"]["shrunk-anchor-calibration"]
+    assert verdict["criterion_digest"] == criteria.digest(criteria.CALIBRATION_KILL)
+    assert verdict["verdict"] in ("supported", "partial", "refuted")
+    assert verdict["statement"].startswith("The calibration of the shrunk anchor")
+    curve = result.extensions["shrunk_anchor"]["k_shot"]["shrunk-anchor-transfer"]
+    assert curve["ks"] == [0, 1, 2, 3, 5]
+
+
 def test_the_outcome_sentence_does_not_use_the_internal_tier_name(result):
     assert "classical" not in result.verdict["outcome"].lower()
 
@@ -106,7 +137,13 @@ def test_the_extensions_carry_the_curve_the_sweep_the_check_and_the_twin_run(res
         "XB_m",
     }
     twin = result.extensions["twin_excluded"]
-    assert set(twin["arms"]) == {"kuznetsov-transfer", "pooled-rock-factor", "site-centred-residual"}
+    assert set(twin["arms"]) == {
+        "kuznetsov-transfer",
+        "pooled-rock-factor",
+        "site-centred-residual",
+        "shrunk-anchor",
+        "shrunk-anchor-transfer",
+    }
     assert twin["twins"] == TWIN_SITES
 
 

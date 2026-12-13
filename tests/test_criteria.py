@@ -208,3 +208,15 @@ def test_the_calibration_criterion_is_pinned_and_follows_its_three_clauses():
     assert criteria.evaluate_calibration(_curve(small, comp), 0.23)["verdict"] == "refuted"
     worse_at_one = dict(good, **{"1": 0.29})
     assert criteria.evaluate_calibration(_curve(worse_at_one, comp), 0.23)["verdict"] == "refuted"
+
+
+# Pinned on 2026-12-12, after the exploration that found the scale-free anchor (the criterion says so).
+SCALE_FREE_DIGEST = "037faf4be7be7d3312e550759edf0c9e72aa8a86caeb57c51801f7e62cfbb0d3"
+
+
+def test_the_scale_free_criterion_is_pinned_and_says_it_was_declared_after_the_exploration():
+    assert criteria.digest(criteria.SCALE_FREE_KILL) == SCALE_FREE_DIGEST
+    data = criteria.SCALE_FREE_KILL["data"]
+    assert data["declared_after_exploration"] is True
+    assert data["row_set"] == "all" and data["score_margin"] == 0.05 and data["interval_level"] == 0.90
+    assert "after that exploration" in criteria.SCALE_FREE_KILL["text"]

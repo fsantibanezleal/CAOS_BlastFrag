@@ -144,8 +144,8 @@ def export_arm(arm: Arm, *, engine_version: str | None = None) -> dict[str, obje
     Supported: the published network, both support-vector variants, the random forest, gradient
     boosting, the stacking ensemble, the refitted power law, the transfer form of the Kuznetsov
     equation, the partially pooled rock factor, the site-centred residual learner, the Gaussian process
-    and the quantile boosting, and both shrunk Kuznetsov anchors. Raises :class:`PortableError` for anything
-    else or for an arm that was never
+    the quantile boosting, both shrunk Kuznetsov anchors and the scale-free anchor. Raises
+    :class:`PortableError` for anything else or for an arm that was never
     fitted.
     """
     from . import __version__
@@ -161,6 +161,7 @@ def export_arm(arm: Arm, *, engine_version: str | None = None) -> dict[str, obje
     )
     from .pooling import PooledRockFactor
     from .residual import SiteCentredResidual
+    from .scalefree import Z90, ScaleFreeAnchor
 
     base: dict[str, object] = {
         "schema": PORTABLE_SCHEMA,
@@ -280,6 +281,40 @@ def export_arm(arm: Arm, *, engine_version: str | None = None) -> dict[str, obje
             "baseline": _hgb_baseline(arm.model),
             "trees": _hgb_trees(arm.model),
             "output": "factor = exp(anchor + correction); multiply by the Kuznetsov size at A = 1",
+        }
+
+    if isinstance(arm, ScaleFreeAnchor):
+        if arm.weights is None or arm.state is None or arm.tau2 is None or arm.sig2 is None:
+            raise PortableError("the scale-free anchor has not been fitted")
+        st = arm.state
+        return base | {
+            "kind": "scale-free-anchor",
+            "weights": {"diameter_free": float(arm.weights[0]), "block": float(arm.weights[1])},
+            "rock_factor": {
+                "intercept": st.a,
+                "slope": st.b,
+                "form": "ln A = intercept + slope * ln E",
+            },
+            "c_diameter_free": st.c_d,
+            "c_block": st.c_x,
+            "grand_mean_ln_m": st.gm,
+            "gamma": [float(g) for g in st.gamma],
+            "inputs": ["XB_m", "H_over_B"],
+            "interval_sd_ln": float(math.sqrt(arm.tau2 + arm.sig2)),
+            "z90": Z90,
+            "site_mean": (
+                "four means over the blasts of the same site in the batch: the scale-free term (ln of the "
+                "Kuznetsov size at a rock factor of one and a hole diameter of one metre), ln E_GPa, ln XB_m "
+                "and ln H_over_B; passed to the reader as site_mean"
+            ),
+            "output": (
+                "L_d = intercept + slope * site mean of ln E + site mean of the scale-free term "
+                "+ c_diameter_free; L_x = site mean of ln XB_m + c_block; "
+                "ln x50 = w_d L_d + w_x L_x + (1 - w_d - w_x) grand mean "
+                "+ (w_d + w_x) gamma . (ln inputs - their site means); x50 = min(exp(ln x50), XB_m); "
+                "the 90 "
+                "percent interval is x50 * exp(-+ z90 * interval_sd_ln)"
+            ),
         }
 
     if isinstance(arm, ShrunkAnchor):
@@ -578,6 +613,8 @@ def predict_portable(
     over the planned blasts of the site, in the order of its ``inputs``; without it the reader declines.
     A ``shrunk-anchor`` document returns the size itself and needs ``site_mean`` (the site means of ln k1,
     ln XB_m and ln H_over_B, as its ``site_mean`` field says); the published-factor form also needs ``site``.
+    A ``scale-free-anchor`` document returns the size itself and needs ``site_mean`` of length four (the
+    scale-free term, ln E_GPa, ln XB_m and ln H_over_B), and no site name.
     """
     if document.get("schema") != PORTABLE_SCHEMA:
         raise PortableError(f"unknown schema {document.get('schema')!r}")
@@ -625,6 +662,24 @@ def predict_portable(
         w = document["w"]
         value = min(math.exp((1.0 - w) * (level + within) + w * document["grand_mean_ln_m"]), by_name["XB_m"])
         return _plausible(document, value)
+
+    if kind == "scale-free-anchor":
+        if site_mean is None or len(site_mean) != 4:
+            return None, (
+                "the scale-free anchor needs site_mean, the four site means of the scale-free term, ln E, "
+                "ln XB and ln H/B of its blasts"
+            )
+        by_name = dict(zip(FEATURES, x))
+        rf = document["rock_factor"]
+        w_d, w_x = document["weights"]["diameter_free"], document["weights"]["block"]
+        l_d = rf["intercept"] + rf["slope"] * site_mean[1] + site_mean[0] + document["c_diameter_free"]
+        l_x = site_mean[2] + document["c_block"]
+        within = sum(
+            g * (math.log(by_name[name]) - m)
+            for g, name, m in zip(document["gamma"], document["inputs"], site_mean[2:])
+        )
+        lp = w_d * l_d + w_x * l_x + (1.0 - w_d - w_x) * document["grand_mean_ln_m"] + (w_d + w_x) * within
+        return _plausible(document, min(math.exp(lp), by_name["XB_m"]))
 
     if kind == "gaussian-process":
         mean, sd = document["standardise"]["mean"], document["standardise"]["sd"]

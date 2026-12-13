@@ -2,6 +2,33 @@
 
 All notable changes to this project. Format follows Keep a Changelog; newest on top.
 
+## [Unreleased]
+
+### Added
+
+- `scale-free-anchor` (`blastfrag/scalefree.py`, numpy only): the Kuznetsov mean size at a unit hole diameter. With the
+  ratios fixed, x50 scales as B^(1/2) and B = (B/D) D, so the hole diameter enters only as a site constant and
+  `ln k1 - 0.5 ln D` is a function of the ratios and the powder factor alone (`scale_free_term`, evaluated on the
+  pattern of `unit_diameter_pattern`, a device and not a reconstruction). The arm replaces the unknown diameter by a
+  constant learned over the training sites, adds the in-situ block size as a second length scale, and shrinks both
+  levels toward the grand mean with the within-site fixed-effect response, weights `(w_d, w_x)` chosen on a 66-point
+  simplex by an inner leave-one-site-out. It answers every blast, Miami included (no diameter is assumed), with a 90
+  percent interval. Leave-one-site-out variance explained about the identity line over all 97 blasts: 0.2365 (twin
+  excluded 0.043), against 0.049 for `quantile-boosting`, the best arm that answers every blast; Miami mean absolute
+  log error 0.161 against 1.361. Registered in `default_arms` after `shrunk-anchor-transfer`, in `TWIN_ARMS`, exported
+  from the package. Tests: `tests/test_scalefree.py`.
+- `criteria.SCALE_FREE_KILL` and `criteria.evaluate_scale_free`: the criterion of the arm, pinned by digest
+  (`037faf4be7be`) and declared after the exploration that found it. Supported if the score beats the best comparator
+  that answers every blast by 0.05, the site-resampled 90 percent interval of the difference lies above zero, and the
+  mean absolute log error on the blasts without absolute geometry is below the comparator's; partial if the margin
+  holds and one of the other two fails.
+- Benchmark: `extensions["scale_free_anchor"]` (full-corpus fit and the comparison) and
+  `verdict["proposed_methods"]["scale-free-anchor"]` with its statement. Schema stays `blastfrag.benchmark/v3.1`
+  (additive).
+- Portable form `kind: "scale-free-anchor"` in `export_arm`, read by `predict_portable(..., site_mean=[mean scale-free
+  term, mean ln E, mean ln XB, mean ln H/B])`; it reproduces the fitted arm on every site batch of the corpus to a
+  relative 1e-12.
+
 ## [0.06.000] - 2026-12-08
 
 ### Added

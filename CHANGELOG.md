@@ -2,6 +2,65 @@
 
 All notable changes to this project. Format follows Keep a Changelog; newest on top.
 
+## [0.07.000] - 2026-12-12
+
+### Added
+
+- `scale-free-anchor` (`blastfrag/scalefree.py`, numpy only): the Kuznetsov mean size at a unit hole diameter. With the
+  ratios fixed, x50 scales as B^(1/2) and B = (B/D) D, so the hole diameter enters only as a site constant and
+  `ln k1 - 0.5 ln D` is a function of the ratios and the powder factor alone (`scale_free_term`, evaluated on the
+  pattern of `unit_diameter_pattern`, a device and not a reconstruction). The arm replaces the unknown diameter by a
+  constant learned over the training sites, adds the in-situ block size as a second length scale, and shrinks both
+  levels toward the grand mean with the within-site fixed-effect response, weights `(w_d, w_x)` chosen on a 66-point
+  simplex by an inner leave-one-site-out. It answers every blast, Miami included (no diameter is assumed), with a 90
+  percent interval. Leave-one-site-out variance explained about the identity line over all 97 blasts: 0.2365 (twin
+  excluded 0.043), against 0.049 for `quantile-boosting`, the best arm that answers every blast; Miami mean absolute
+  log error 0.161 against 1.361 (the cap at the in-situ block binds on all six Miami blasts; predicting the block size
+  gives the same 0.161). Registered in `default_arms` after `shrunk-anchor-transfer`, in `TWIN_ARMS`, exported
+  from the package. Tests: `tests/test_scalefree.py`.
+- `criteria.SCALE_FREE_KILL` and `criteria.evaluate_scale_free`: the criterion of the arm, pinned by digest
+  (`037faf4be7be`) and declared after the exploration that found it. Supported if the score beats the best comparator
+  that answers every blast by 0.05, the site-resampled 90 percent interval of the difference lies above zero, and the
+  mean absolute log error on the blasts without absolute geometry is below the comparator's; partial if the margin
+  holds and one of the other two fails.
+- Benchmark: `extensions["scale_free_anchor"]` (full-corpus fit and the comparison) and
+  `verdict["proposed_methods"]["scale-free-anchor"]` with its statement. Schema stays `blastfrag.benchmark/v3.1`
+  (additive).
+- Portable form `kind: "scale-free-anchor"` in `export_arm`, read by `predict_portable(..., site_mean=[mean scale-free
+  term, mean ln E, mean ln XB, mean ln H/B])`; it reproduces the fitted arm on every site batch of the corpus to a
+  relative 1e-12.
+- `shrunk-anchor-imputed` (`ShrunkAnchorImputed` in `blastfrag/anchored.py`): `shrunk-anchor-transfer` with the missing
+  hole diameter of a blast without absolute geometry imputed. Since x50 scales as B^(1/2), `ln k1 = scale_free_term +
+  0.5 ln D` and a record without a diameter lacks one number per site; it is replaced by the mean over the training
+  sites that publish a diameter, each site weighing one (`imputed_half_ln_d`, `imputed_diameter_mm` and
+  `n_diameter_sites` in the fit summary). On a blast with geometry every prediction is `shrunk-anchor-transfer`'s.
+  Leave-one-site-out variance explained over all 97 blasts: 0.420 (twin excluded 0.370), against 0.049 for
+  `quantile-boosting`; Miami mean absolute log error 0.161, all six answers equal to the in-situ block size (the cap
+  binds). Registered after `scale-free-anchor`, in `TWIN_ARMS`, exported from the package; `METHODS_OF_THIS_PACKAGE`
+  names the arms the comparator rule never picks. Because it answers every blast and is not a method excluded by the
+  scale-free rule, it is now the comparator of `scale-free-anchor` in a run that holds both. Tests:
+  `tests/test_imputed.py`.
+- `criteria.IMPUTED_KILL` and `criteria.evaluate_imputed`: pinned by digest (`3dd3d63a8a22`), declared after the second
+  exploration. Supported if the score beats the best comparator that answers every blast and is not a method of this
+  package by 0.05, the site-resampled 90 percent interval of the difference lies above zero in the plain and the
+  twin-excluded run, and the score is not below the scale-free anchor's.
+- Benchmark: `extensions["shrunk_anchor_imputed"]` and `verdict["proposed_methods"]["shrunk-anchor-imputed"]`
+  (schema stays `blastfrag.benchmark/v3.1`, additive). Portable form: field `imputed_half_ln_d` of kind
+  `shrunk-anchor` (null for the two existing arms, whose documents are otherwise unchanged).
+- `docs/methods/14_scale-free-anchor.md`, `docs/methods/15_imputed-anchor.md` and the README sections of the two
+  methods.
+
+### Limits
+
+- A confirmation on Granite-NE (Sui et al. 2025, five blasts outside the corpus, E 5.6 GPa below the corpus range),
+  declared before the implementation, failed: mean absolute log error 0.276 against 0.024 for `gaussian-process`.
+  The learned diameter constant is a corpus-typical one; where the diameter is known, `shrunk-anchor-transfer` is
+  the better predictor (0.361 against 0.159 over the 91 blasts with geometry).
+- The scale-free anchor is superseded in this release: in the default run its unchanged criterion takes
+  `shrunk-anchor-imputed` as the comparator and gives refuted (0.236 against 0.420).
+- `shrunk-anchor-imputed` has no confirmation outside the corpus: Granite-NE publishes its diameter, so the arm
+  equals `shrunk-anchor-transfer` there, and no mine without a published diameter is held.
+
 ## [0.06.000] - 2026-12-08
 
 ### Added

@@ -32,7 +32,7 @@ Quick start::
 
 from __future__ import annotations
 
-__version__ = "0.06.000"
+__version__ = "0.07.000"
 __all__ = [
     "__version__",
     # types
@@ -194,7 +194,7 @@ __all__ += [
     "export_arm", "predict_portable", "PORTABLE_SCHEMA", "PortableError",
 ]
 
-from .anchored import ShrunkAnchor, ShrunkAnchorTransfer  # noqa: E402
+from .anchored import ShrunkAnchor, ShrunkAnchorImputed, ShrunkAnchorTransfer  # noqa: E402
 from .criteria import POOLED_KILL, RESIDUAL_KILL  # noqa: E402
 from .datasets import STAT_TOLERANCE_UNITS, integrity_report  # noqa: E402
 from .distributions import GaussianMixture  # noqa: E402
@@ -205,10 +205,11 @@ from .pooling import (  # noqa: E402
     posterior_predictive_check,
     prior_sensitivity,
 )
+from .scalefree import ScaleFreeAnchor  # noqa: E402
 
 __all__ += [
     "BENCHMARK_SCHEMA", "KILL_CRITERION_DATA", "POOLED_KILL", "RESIDUAL_KILL",
     "integrity_report", "STAT_TOLERANCE_UNITS", "GaussianMixture",
     "PooledRockFactor", "k_shot_curve", "prior_sensitivity", "posterior_predictive_check",
-    "ShrunkAnchor", "ShrunkAnchorTransfer",
+    "ShrunkAnchor", "ShrunkAnchorTransfer", "ScaleFreeAnchor", "ShrunkAnchorImputed",
 ]

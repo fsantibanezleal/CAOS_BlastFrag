@@ -471,7 +471,7 @@ def test_the_statement_names_the_comparator_the_numbers_the_needs_and_the_cap(co
     assert text.startswith("The shrunk Kuznetsov anchor with an imputed hole diameter")
     assert verdict["verdict"] in text and "first" in text and "needed 0.05" in text
     assert "twin-excluded" in text and "scale-free anchor" in text and "in-situ block" in text
-    assert "—" not in text
+    assert "\u2014" not in text
 
 
 # -- the benchmark -----------------------------------------------------------------------------------

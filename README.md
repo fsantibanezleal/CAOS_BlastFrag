@@ -128,6 +128,24 @@ network's matrices are tiny, and on a loaded machine a multi-threaded BLAS spend
 one fit at width 15 took more than six minutes against 1.9 s on one thread (2026-10-05). With the four arms of 0.5.0 and their extensions the
 default benchmark takes 1,506 s of processor time on one thread (25 minutes; 2026-12-06); the width sweep about two.
 
+## The shrunk anchor with an imputed diameter (0.7.0)
+
+**`shrunk-anchor-imputed`** ([method](docs/methods/15_imputed-anchor.md)) is the shrunk Kuznetsov anchor made
+complete. The hole diameter enters the Kuznetsov size only as half its logarithm, one number per site, so a record
+without a diameter lacks exactly that number; the arm takes the mean over the training sites that publish one and
+otherwise is `shrunk-anchor-transfer`, whose predictions it equals on every blast with geometry. Held out by site:
+
+| Protocol | Blasts | Score | Comparator | Difference, 90% site interval | Verdict |
+|---|---|---|---|---|---|
+| Leave-one-site-out | 97 | 0.420 | `quantile-boosting` 0.049 | 0.370 (0.187 to 0.817) | supported |
+| Twin-excluded | 97 | 0.370 | `quantile-boosting` -0.137 | 0.508 (0.317 to 0.902) | |
+
+It scores 0.183 above the scale-free anchor over all blasts (interval -0.048 to 0.486) and 0.327 in the
+twin-excluded run (0.047 to 0.610). On Miami, the one site without a diameter, its six answers are the in-situ block
+size (the cap binds), mean absolute log error 0.161. Its criterion was written after the exploration that found it
+and before the implementation; it asks for the interval above zero in both runs and for a score not below the
+scale-free anchor's. No mine outside the corpus without a published diameter is held to confirm it on.
+
 ## The scale-free Kuznetsov anchor (0.7.0)
 
 **`scale-free-anchor`** ([method](docs/methods/14_scale-free-anchor.md)) answers the blasts the Kuznetsov arms cannot:
@@ -137,10 +155,14 @@ site. The arm takes the Kuznetsov level at a unit diameter, learns the constant 
 in-situ block size as a second length scale, and shrinks both toward the mean of the site means with weights chosen
 by a nested leave-one-site-out. It never reads or assumes a diameter. Held out by site over all 97 blasts:
 
-| Protocol | Score | Comparator | Difference, 90% site interval | Verdict |
-|---|---|---|---|---|
-| Leave-one-site-out | 0.236 | `quantile-boosting` 0.049 | 0.187 (0.048 to 0.480) | supported |
-| Twin-excluded | 0.043 | `quantile-boosting` -0.137 | 0.180 (0.038 to 0.480) | |
+| Protocol | Score | Comparator | Difference, 90% site interval |
+|---|---|---|---|
+| Leave-one-site-out | 0.236 | `quantile-boosting` 0.049 | 0.187 (0.048 to 0.480) |
+| Twin-excluded | 0.043 | `quantile-boosting` -0.137 | 0.180 (0.038 to 0.480) |
+
+Against those comparators its criterion holds. In the default run of 0.7.0 its unchanged rule picks
+`shrunk-anchor-imputed`, which also answers every blast, and the verdict is refuted (0.236 against 0.420): the
+method is superseded in the same release.
 
 On the six Miami blasts, which have no absolute geometry, its mean absolute log error is 0.161 against 1.24 to 1.70
 for the learned arms. That is the cap at the in-situ block: all six predictions are the block size, and predicting

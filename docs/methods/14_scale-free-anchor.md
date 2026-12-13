@@ -104,8 +104,9 @@ the arm adds there is that it answers at all and is capped by construction; the 
 **Where it does not win.** On the 91 blasts with resolvable geometry the arm scores 0.159, below
 `shrunk-anchor-transfer` (0.361), which reads the real diameter. The method's gain is that it answers every blast;
 where the diameter is known, the shrunk anchor is the better predictor. A composition (the transfer anchor where
-geometry exists, the scale-free anchor where it does not) scores 0.420 over all 97 blasts in the exploration; it is
-not an arm of this release.
+geometry exists, the scale-free anchor where it does not) scores 0.420 over all 97 blasts in the exploration. The same
+score is reached by `shrunk-anchor-imputed` of this release ([method](15_imputed-anchor.md)), which keeps the
+transfer anchor and imputes only the missing diameter; on Miami both are capped at the block.
 
 **Interval coverage** at an unseen mine, 90 percent nominal, leave-one-site-out:
 
@@ -137,7 +138,11 @@ outcome under `verdict["proposed_methods"]["scale-free-anchor"]` with the full-c
 fitted in sample, arms that read a site constant, arms whose router is fitted in sample and arms that abstain on any
 blast are excluded (tested with one decoy of each kind).
 
-The criterion holds on the default run: 0.236 against 0.049, interval above zero, 0.161 against 1.361 on Miami.
+Against the arms that existed before it, the criterion holds: 0.236 against 0.049, interval above zero, 0.161
+against 1.361 on Miami. The default run of 0.7.0 also holds `shrunk-anchor-imputed`, which answers every blast and
+is none of the arms the rule excludes, so the rule picks it as the comparator and the verdict there is **refuted**:
+0.236 against 0.420. The criterion was not edited; the method is superseded by
+[the shrunk anchor with an imputed diameter](15_imputed-anchor.md).
 
 ## 5. A sealed confirmation on a mine outside the corpus, and its failure
 

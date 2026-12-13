@@ -47,7 +47,8 @@ All notable changes to this project. Format follows Keep a Changelog; newest on 
 - Benchmark: `extensions["shrunk_anchor_imputed"]` and `verdict["proposed_methods"]["shrunk-anchor-imputed"]`
   (schema stays `blastfrag.benchmark/v3.1`, additive). Portable form: field `imputed_half_ln_d` of kind
   `shrunk-anchor` (null for the two existing arms, whose documents are otherwise unchanged).
-- `docs/methods/14_scale-free-anchor.md` and the README section of the method.
+- `docs/methods/14_scale-free-anchor.md`, `docs/methods/15_imputed-anchor.md` and the README sections of the two
+  methods.
 
 ### Limits
 
@@ -55,6 +56,10 @@ All notable changes to this project. Format follows Keep a Changelog; newest on 
   declared before the implementation, failed: mean absolute log error 0.276 against 0.024 for `gaussian-process`.
   The learned diameter constant is a corpus-typical one; where the diameter is known, `shrunk-anchor-transfer` is
   the better predictor (0.361 against 0.159 over the 91 blasts with geometry).
+- The scale-free anchor is superseded in this release: in the default run its unchanged criterion takes
+  `shrunk-anchor-imputed` as the comparator and gives refuted (0.236 against 0.420).
+- `shrunk-anchor-imputed` has no confirmation outside the corpus: Granite-NE publishes its diameter, so the arm
+  equals `shrunk-anchor-transfer` there, and no mine without a published diameter is held.
 
 ## [0.06.000] - 2026-12-08
 

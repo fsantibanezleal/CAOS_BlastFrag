@@ -41,6 +41,16 @@ ARMS = (ShrunkAnchor, ShrunkAnchorTransfer, ShrunkAnchorImputed)
 POINTS = json.loads((Path(__file__).parent / "data" / "anchor_points_0_7_0.json").read_text())
 
 
+def _same_point(value, hexed) -> bool:
+    """The 0.7.0 point to four units in the last place: the file was written on one platform, and the
+    least-squares solve of another BLAS can differ in the last bit; a change of the method moves a point by
+    many orders of magnitude more."""
+    if value is None or hexed is None:
+        return value is None and hexed is None
+    expected = float.fromhex(hexed)
+    return abs(float(value) - expected) <= 4 * math.ulp(expected)
+
+
 @pytest.fixture(scope="module")
 def corpus():
     return bf.load_training_corpus()
@@ -165,17 +175,16 @@ def test_invalid_parameters_are_refused():
 # -- D2: the three arms return the predictive, the points do not move ---------------------------------------
 
 
-def test_the_loso_points_of_the_three_arms_equal_the_070_values_bit_for_bit(loso):
+def test_the_loso_points_of_the_three_arms_equal_the_070_values_to_four_ulps(loso):
     for name, runs in loso.items():
         expected = POINTS["loso"][name]
         got = {p.blast_id: p for _, _, preds in runs for p in preds}
         assert set(got) == set(expected)
         for blast_id, hexed in expected.items():
-            value = got[blast_id].x50_m
-            assert (None if value is None else float(value).hex()) == hexed, (name, blast_id)
+            assert _same_point(got[blast_id].x50_m, hexed), (name, blast_id)
 
 
-def test_the_calibrated_points_equal_the_070_values_bit_for_bit(corpus):
+def test_the_calibrated_points_equal_the_070_values_to_four_ulps(corpus):
     for cls in ARMS:
         expected = POINTS["kshot"][cls.name]
         by_site = {}
@@ -195,7 +204,7 @@ def test_the_calibrated_points_equal_the_070_values_bit_for_bit(corpus):
             rem = [b for b in test if b.blast_id not in ids]
             for b, p in zip(rem, arm.predict(rem, revealed=revealed)):
                 hexed = entry["points"][b.blast_id]
-                assert (None if p.x50_m is None else float(p.x50_m).hex()) == hexed, (
+                assert _same_point(p.x50_m, hexed), (
                     cls.name,
                     key,
                     b.blast_id,

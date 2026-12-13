@@ -42,13 +42,14 @@ POINTS = json.loads((Path(__file__).parent / "data" / "anchor_points_0_7_0.json"
 
 
 def _same_point(value, hexed) -> bool:
-    """The 0.7.0 point to four units in the last place: the file was written on one platform, and the
-    least-squares solve of another BLAS can differ in the last bit; a change of the method moves a point by
-    many orders of magnitude more."""
+    """The 0.7.0 point to a relative 1e-10: the file was written on one platform, and the least-squares
+    solves of another BLAS differ in the last bits, which the inner leave-one-site-out and the exponential
+    carry forward; a change of the method moves a point by 1e-2 or more, eight orders of magnitude more.
+    """
     if value is None or hexed is None:
         return value is None and hexed is None
     expected = float.fromhex(hexed)
-    return abs(float(value) - expected) <= 4 * math.ulp(expected)
+    return abs(float(value) - expected) <= 1e-10 * abs(expected)
 
 
 @pytest.fixture(scope="module")
@@ -175,16 +176,17 @@ def test_invalid_parameters_are_refused():
 # -- D2: the three arms return the predictive, the points do not move ---------------------------------------
 
 
-def test_the_loso_points_of_the_three_arms_equal_the_070_values_to_four_ulps(loso):
+def test_the_loso_points_of_the_three_arms_equal_the_070_values_to_1e_10_relative(loso):
     for name, runs in loso.items():
         expected = POINTS["loso"][name]
         got = {p.blast_id: p for _, _, preds in runs for p in preds}
         assert set(got) == set(expected)
         for blast_id, hexed in expected.items():
-            assert _same_point(got[blast_id].x50_m, hexed), (name, blast_id)
+            value = got[blast_id].x50_m
+            assert _same_point(value, hexed), (name, blast_id, value, hexed)
 
 
-def test_the_calibrated_points_equal_the_070_values_to_four_ulps(corpus):
+def test_the_calibrated_points_equal_the_070_values_to_1e_10_relative(corpus):
     for cls in ARMS:
         expected = POINTS["kshot"][cls.name]
         by_site = {}

@@ -31,6 +31,9 @@ the model fails, and records anything the source did not print.
 15. [The shrunk anchor with an imputed diameter](methods/15_imputed-anchor.md), a method of this package: the
     shrunk anchor where the diameter is published, the training mean of the published diameters where it is not;
     of the arms fitted on the training rows that answer every blast, it scores highest.
+16. [The censored predictive of the shrunk anchor](methods/16_anchor-predictive.md), a method of this package: a
+    Student-t of real degrees of freedom on the anchor's own variance components, censored at the in-situ block,
+    centred on each point; the first predictive distribution of the package for a mine it has never seen.
 
 ## The ladder at a glance
 

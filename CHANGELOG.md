@@ -2,6 +2,61 @@
 
 All notable changes to this project. Format follows Keep a Changelog; newest on top.
 
+## [0.08.000] - 2026-12-13
+
+### Added
+
+- `CensoredStudentT(loc, scale, df, upper)` (`blastfrag/distributions.py`, numpy only, exported from the package): the
+  predictive of ln x50 `min(loc + scale T, upper)` with `T` a Student-t of real `df` degrees of freedom, so the
+  probability above the cap is an atom at it. `cdf`, `quantile`, `quantiles`, `interval`, `median` (closed form),
+  `atom` and `crps` (the integral of the quantile function on a midpoint grid of 2,000 cells, `CRPS_GRID_N`); no `mean`.
+  The distribution function is the regularized incomplete beta function (continued fraction) and the quantile a
+  bisection with Newton steps, tested against `scipy.stats.t` (a test-only oracle: the package still depends on numpy
+  only) to 1e-10 and 1e-8 for `df` from 1 or 2 to 200, non-integers included.
+- The censored predictive of the shrunk anchor: `shrunk-anchor`, `shrunk-anchor-transfer` and
+  `shrunk-anchor-imputed` return `Prediction.interval_90_m` and `Prediction.distribution` at zero and after `k`
+  revealed blasts, centred on the point (plus the calibration shift), scale and degrees of freedom from the arm's own
+  variance components (`tau2`, `sig2`, `n_sites`, the new `n_rows`, and the imputation variance `imp_var` where the
+  diameter is imputed; Welch-Satterthwaite `df`). Every point prediction is unchanged bit for bit at every `k`, and
+  its median equals the point. `imputation_variance` and `ShrunkAnchor.predictive`. Method:
+  `docs/methods/16_anchor-predictive.md`.
+- `anchored.k_shot_curve` gains `by_k` (coverage, CRPS, mean log width and mean absolute log error per revealed count,
+  the aggregation of `pooling.k_shot_curve`) and `row_set="all"`, the same draws over every blast with a size.
+- `criteria.PREDICTIVE_KILL` (id `anchor-predictive`, digest pinned in `tests/test_anchor_predictive.py`) and
+  `criteria.evaluate_predictive`; `metrics.bootstrap_crps_difference_interval`,
+  `bootstrap_interval_score_difference_interval`, `bootstrap_paired_mean_interval` and `interval_score_ln`.
+- Benchmark: `extensions["anchor_predictive"]` (the comparator chosen by the criterion's rule with every candidate
+  recorded, plain and twin-excluded CRPS and difference intervals, coverage and width at zero and three revealed
+  blasts, the geometry-row score at three beside the pooled rock factor's, the interval score against quantile
+  boosting) and `verdict["proposed_methods"]["anchor-predictive"]` with its statement.
+- Portable: the `shrunk-anchor` kind gains a `predictive` object (`tau2`, `sig2`, `n_sites`, `n_rows`, `imputed_var`);
+  `predict_portable_interval` returns the zero-blast 90 percent interval from a document, to 1e-9 in log of the arm's
+  on every blast of every held-out site, Miami included.
+- SDD feature folder `docs/design/features/anchor-predictive/` (AP-001 to AP-040), method page 16, README section.
+
+### Changed
+
+- The three anchor arms now return an interval and a distribution (until 0.7.0 they returned points only), so their
+  protocol rows in the benchmark carry the distribution scores (coverage, CRPS, width).
+- The benchmark document schema moves by a minor step, `blastfrag.benchmark/v3.2` (additive over v3.1: every v3.1
+  field keeps its place; the new keys are `extensions["anchor_predictive"]`, `verdict["proposed_methods"]
+  ["anchor-predictive"]` and the anchor arms' distribution scores).
+- The portable document of the shrunk anchor has one more key, `predictive`; every earlier field and value is unchanged.
+- `tests/test_imputed.py::test_the_documents_of_the_two_existing_arms_read_as_before` expects the `predictive` key;
+  `tests/test_proposed_benchmark.py` expects schema 3.2.
+
+### Limits
+
+- The criterion `anchor-predictive` is **refuted** in the default release run: the coverage and the gain over the pooled
+  rock factor hold, the twin-excluded interval lies below zero, but the plain-run 90 percent interval of the CRPS
+  difference to the Gaussian process ends at +0.0007 at the declared resampling seed (below zero for seven of ten seeds).
+  The criterion was not edited.
+- The sealed confirmation on Granite-NE failed as declared (anchor CRPS 0.128, Gaussian process 0.094; five of five
+  inside both).
+- Coverage at zero revealed blasts is 0.36 at Mrica and 0.56 at Dongri-Buzurg, and the intervals over-cover (about 0.93
+  to 0.94 at a 0.90 level) once blasts are revealed.
+- The default benchmark takes 1,782 s of processor time (2,399 s wall on a loaded machine; 2026-12-13).
+
 ## [0.07.000] - 2026-12-12
 
 ### Added

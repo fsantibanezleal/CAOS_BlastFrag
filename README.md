@@ -126,7 +126,39 @@ source's protocol and held out by site ([the learned rung](docs/methods/06_learn
 Pin BLAS to one thread for these runs (`OPENBLAS_NUM_THREADS=1`, likewise `OMP_` and `MKL_`). The
 network's matrices are tiny, and on a loaded machine a multi-threaded BLAS spends its time spinning:
 one fit at width 15 took more than six minutes against 1.9 s on one thread (2026-10-05). With the four arms of 0.5.0 and their extensions the
-default benchmark takes 1,506 s of processor time on one thread (25 minutes; 2026-12-06); the width sweep about two.
+default benchmark took 1,506 s of processor time on one thread (25 minutes; 2026-12-06) and, with every arm of
+0.8.0 and its extensions, 1,782 s (30 minutes; 2026-12-13); the width sweep about two.
+
+## The censored predictive of the shrunk anchor (0.8.0)
+
+The three shrunk-anchor arms now return a predictive distribution of ln x50 beside their point, at zero and at k
+revealed blasts ([method](docs/methods/16_anchor-predictive.md)): a Student-t distribution with real degrees of freedom
+(Welch-Satterthwaite) on the arm's own variance components, centred on the point, censored at the in-situ block size, so
+the point is its median at every blast and no point prediction changed. `Prediction.interval_90_m` and
+`Prediction.distribution` (`blastfrag.CensoredStudentT`, numpy only) carry it; the portable document of the arm gains a
+`predictive` object and `predict_portable_interval` reproduces the zero-blast interval from it. Mean continuous ranked
+probability score (CRPS) of ln x50, held out by site over all 97 blasts, against the arm of lowest score among those that
+answer every blast with a distribution and are not methods of this package (`gaussian-process`):
+
+| Run | Imputed anchor | `gaussian-process` | Difference, 90% site interval |
+|---|---|---|---|
+| Leave-one-site-out | 0.247 | 0.354 | -0.108 (-0.232 to +0.001) |
+| Twin-excluded | 0.252 | 0.368 | -0.117 (-0.244 to -0.004) |
+
+| Revealed blasts | 0 | 1 | 2 | 3 | 5 |
+|---|---|---|---|---|---|
+| Coverage of the 90% interval, all blasts | 0.887 | 0.943 | 0.935 | 0.925 | 0.936 |
+| CRPS, 91 blasts with geometry | 0.256 | 0.159 | 0.143 | 0.136 | 0.127 |
+| CRPS of the pooled rock factor, same draws | 0.311 | 0.224 | 0.203 | 0.193 | 0.190 |
+
+**Its declared criterion (`PREDICTIVE_KILL`, written after the exploration that found the rule) is refuted in the
+default run:** the coverage floor (0.85 at zero and at three blasts) and the gain over the pooled rock factor at three
+blasts (0.058 against 0.03) hold, and the twin-excluded interval lies below zero, but the plain-run interval's upper
+end is +0.0007 at the declared resampling seed (below zero for seven of ten seeds). The criterion was not edited. The
+sealed confirmation on Granite-NE failed as declared (anchor CRPS 0.128, Gaussian process 0.094, five of five inside
+both). Limits: 0.36 coverage at Mrica and 0.56 at Dongri-Buzurg at zero blasts, and over-coverage (about 0.93 to 0.94)
+once blasts are revealed. The benchmark schema moves to `blastfrag.benchmark/v3.2` (additive: the anchor arms carry
+distribution scores, `extensions["anchor_predictive"]` and `verdict["proposed_methods"]["anchor-predictive"]` are new).
 
 ## The shrunk anchor with an imputed diameter (0.7.0)
 

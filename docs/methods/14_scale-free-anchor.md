@@ -95,7 +95,11 @@ every blast among the arms fitted on the training rows only: `quantile-boosting`
 
 On the six Miami blasts, which have no absolute geometry, the mean absolute log error is 0.161. The learned arms
 score 1.238 (`gaussian-process`) to 1.695 (the published network), `quantile-boosting` 1.361 and the null 1.495.
-`published-regression` reaches 0.177 there but is fitted on all 97 blasts, Miami included, so it is in sample.
+`published-regression` reaches 0.177 there but is fitted on all 97 blasts, Miami included, so it is in
+sample. **The cap does this work, not the levels**: Miami's measured mean size is 0.865 of its in-situ block on
+average, the highest ratio of the corpus, every uncapped prediction of the arm lies above the block, and all six
+predictions are the block size itself. Predicting the block size for every Miami blast gives the same 0.161. What
+the arm adds there is that it answers at all and is capped by construction; the learned arms are not.
 
 **Where it does not win.** On the 91 blasts with resolvable geometry the arm scores 0.159, below
 `shrunk-anchor-transfer` (0.361), which reads the real diameter. The method's gain is that it answers every blast;

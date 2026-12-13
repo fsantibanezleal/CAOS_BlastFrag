@@ -143,7 +143,8 @@ by a nested leave-one-site-out. It never reads or assumes a diameter. Held out b
 | Twin-excluded | 0.043 | `quantile-boosting` -0.137 | 0.180 (0.038 to 0.480) | |
 
 On the six Miami blasts, which have no absolute geometry, its mean absolute log error is 0.161 against 1.24 to 1.70
-for the learned arms. Its 90 percent intervals cover 0.845 of the blasts held out by site. Where the diameter is
+for the learned arms. That is the cap at the in-situ block: all six predictions are the block size, and predicting
+the block size gives the same 0.161; the learned arms are not capped. Its 90 percent intervals cover 0.845 of the blasts held out by site. Where the diameter is
 known it is the weaker predictor (0.159 against 0.361 for `shrunk-anchor-transfer` over the 91 blasts with geometry).
 A confirmation on Granite-NE, a mine outside the corpus, was declared before the implementation and failed: 0.276
 mean absolute log error against 0.024 for the Gaussian process. The criterion was written after the exploration

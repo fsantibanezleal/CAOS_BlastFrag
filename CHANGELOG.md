@@ -15,7 +15,8 @@ All notable changes to this project. Format follows Keep a Changelog; newest on 
   simplex by an inner leave-one-site-out. It answers every blast, Miami included (no diameter is assumed), with a 90
   percent interval. Leave-one-site-out variance explained about the identity line over all 97 blasts: 0.2365 (twin
   excluded 0.043), against 0.049 for `quantile-boosting`, the best arm that answers every blast; Miami mean absolute
-  log error 0.161 against 1.361. Registered in `default_arms` after `shrunk-anchor-transfer`, in `TWIN_ARMS`, exported
+  log error 0.161 against 1.361 (the cap at the in-situ block binds on all six Miami blasts; predicting the block size
+  gives the same 0.161). Registered in `default_arms` after `shrunk-anchor-transfer`, in `TWIN_ARMS`, exported
   from the package. Tests: `tests/test_scalefree.py`.
 - `criteria.SCALE_FREE_KILL` and `criteria.evaluate_scale_free`: the criterion of the arm, pinned by digest
   (`037faf4be7be`) and declared after the exploration that found it. Supported if the score beats the best comparator

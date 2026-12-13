@@ -25,6 +25,9 @@ the model fails, and records anything the source did not print.
 12. [Interval arms](methods/12_interval-arms.md), Gaussian process regression and quantile gradient boosting.
 13. [The shrunk Kuznetsov anchor](methods/13_shrunk-anchor.md), a method of this package: the Kuznetsov level of
     the site, a within-site response, shrinkage chosen by a nested leave-one-site-out.
+14. [The scale-free Kuznetsov anchor](methods/14_scale-free-anchor.md), a method of this package: the hole diameter
+    is a site constant, so the Kuznetsov level is taken at a unit diameter and the constant is learned; it answers
+    every blast, the sites without a published diameter included.
 
 ## The ladder at a glance
 

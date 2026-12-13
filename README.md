@@ -128,6 +128,27 @@ network's matrices are tiny, and on a loaded machine a multi-threaded BLAS spend
 one fit at width 15 took more than six minutes against 1.9 s on one thread (2026-10-05). With the four arms of 0.5.0 and their extensions the
 default benchmark takes 1,506 s of processor time on one thread (25 minutes; 2026-12-06); the width sweep about two.
 
+## The scale-free Kuznetsov anchor (0.7.0)
+
+**`scale-free-anchor`** ([method](docs/methods/14_scale-free-anchor.md)) answers the blasts the Kuznetsov arms cannot:
+those whose record has no hole diameter. With the pattern ratios fixed, the Kuznetsov size scales as the square root
+of the burden, and the burden is the ratio B/D times the diameter, so the diameter enters only as a constant of the
+site. The arm takes the Kuznetsov level at a unit diameter, learns the constant over the training sites, adds the
+in-situ block size as a second length scale, and shrinks both toward the mean of the site means with weights chosen
+by a nested leave-one-site-out. It never reads or assumes a diameter. Held out by site over all 97 blasts:
+
+| Protocol | Score | Comparator | Difference, 90% site interval | Verdict |
+|---|---|---|---|---|
+| Leave-one-site-out | 0.236 | `quantile-boosting` 0.049 | 0.187 (0.048 to 0.480) | supported |
+| Twin-excluded | 0.043 | `quantile-boosting` -0.137 | 0.180 (0.038 to 0.480) | |
+
+On the six Miami blasts, which have no absolute geometry, its mean absolute log error is 0.161 against 1.24 to 1.70
+for the learned arms. Its 90 percent intervals cover 0.845 of the blasts held out by site. Where the diameter is
+known it is the weaker predictor (0.159 against 0.361 for `shrunk-anchor-transfer` over the 91 blasts with geometry).
+A confirmation on Granite-NE, a mine outside the corpus, was declared before the implementation and failed: 0.276
+mean absolute log error against 0.024 for the Gaussian process. The criterion was written after the exploration
+that found the method, and says so.
+
 ## The shrunk Kuznetsov anchor (0.6.0)
 
 **`shrunk-anchor`** and **`shrunk-anchor-transfer`** ([method](docs/methods/13_shrunk-anchor.md)) keep what the

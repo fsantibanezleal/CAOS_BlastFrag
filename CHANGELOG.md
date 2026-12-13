@@ -2,7 +2,7 @@
 
 All notable changes to this project. Format follows Keep a Changelog; newest on top.
 
-## [Unreleased]
+## [0.07.000] - 2026-12-12
 
 ### Added
 
@@ -28,6 +28,14 @@ All notable changes to this project. Format follows Keep a Changelog; newest on 
 - Portable form `kind: "scale-free-anchor"` in `export_arm`, read by `predict_portable(..., site_mean=[mean scale-free
   term, mean ln E, mean ln XB, mean ln H/B])`; it reproduces the fitted arm on every site batch of the corpus to a
   relative 1e-12.
+- `docs/methods/14_scale-free-anchor.md` and the README section of the method.
+
+### Limits
+
+- A confirmation on Granite-NE (Sui et al. 2025, five blasts outside the corpus, E 5.6 GPa below the corpus range),
+  declared before the implementation, failed: mean absolute log error 0.276 against 0.024 for `gaussian-process`.
+  The learned diameter constant is a corpus-typical one; where the diameter is known, `shrunk-anchor-transfer` is
+  the better predictor (0.361 against 0.159 over the 91 blasts with geometry).
 
 ## [0.06.000] - 2026-12-08
 

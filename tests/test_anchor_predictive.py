@@ -16,7 +16,6 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from scipy import stats
 
 import blastfrag as bf
 from blastfrag import criteria, metrics
@@ -31,6 +30,12 @@ from blastfrag.distributions import CRPS_GRID_N, CensoredStudentT, student_t_cdf
 from blastfrag.geometry import SITE_GEOMETRY, has_absolute_geometry
 from blastfrag.splits import leave_one_site_out
 from blastfrag.types import Prediction
+
+
+@pytest.fixture
+def stats():
+    """scipy.stats, the reference of the numpy Student-t (the CI is numpy-only, so these skip there)."""
+    return pytest.importorskip("scipy.stats")
 
 ARMS = (ShrunkAnchor, ShrunkAnchorTransfer, ShrunkAnchorImputed)
 POINTS = json.loads((Path(__file__).parent / "data" / "anchor_points_0_7_0.json").read_text())
@@ -59,18 +64,18 @@ def loso(corpus):
 
 
 @pytest.mark.parametrize("df", [1.0, 2.0, 2.5, 3.0, 4.7, 8.0, 12.0, 33.3, 100.0, 200.0])
-def test_the_t_distribution_function_matches_scipy_for_real_degrees_of_freedom(df):
+def test_the_t_distribution_function_matches_scipy_for_real_degrees_of_freedom(df, stats):
     x = np.concatenate([np.linspace(-40, 40, 321), [-1e-3, 0.0, 1e-3, 1e3, -1e3]])
     assert np.max(np.abs(student_t_cdf(x, df) - stats.t.cdf(x, df))) < 1e-10
 
 
 @pytest.mark.parametrize("df", [2.0, 2.5, 3.0, 4.7, 8.0, 12.0, 33.3, 100.0, 200.0])
-def test_the_t_quantile_matches_scipy_for_real_degrees_of_freedom(df):
+def test_the_t_quantile_matches_scipy_for_real_degrees_of_freedom(df, stats):
     p = np.concatenate([[1e-4, 2.5e-4, 0.01, 0.05, 0.5, 0.95, 0.99, 0.9999], np.linspace(0.001, 0.999, 77)])
     assert np.max(np.abs(student_t_ppf(p, df) - stats.t.ppf(p, df))) < 1e-8
 
 
-def test_quantile_and_cdf_round_trip_below_the_atom():
+def test_quantile_and_cdf_round_trip_below_the_atom(stats):
     d = CensoredStudentT(loc=0.3, scale=0.5, df=7.3, upper=1.2)
     assert d.atom == pytest.approx(1.0 - stats.t.cdf((1.2 - 0.3) / 0.5, 7.3), abs=1e-10)
     for p in (0.01, 0.2, 0.5, 0.8, 1.0 - d.atom - 1e-6):
@@ -97,7 +102,7 @@ def test_the_atom_sits_at_the_cap():
     assert hi == 0.5 and lo < 0.5
 
 
-def test_the_interval_is_the_quantiles_at_five_and_ninety_five_percent():
+def test_the_interval_is_the_quantiles_at_five_and_ninety_five_percent(stats):
     d = CensoredStudentT(0.0, 0.7, 9.0, 5.0)
     lo, hi = d.interval(0.90)
     assert lo == pytest.approx(0.7 * stats.t.ppf(0.05, 9.0), abs=1e-8)
@@ -131,7 +136,7 @@ def test_the_crps_agrees_with_monte_carlo_including_the_atom(loc, scale, df, upp
 
 
 @pytest.mark.parametrize("df", [3.0, 6.5, 40.0])
-def test_the_uncensored_crps_matches_the_closed_form_of_the_t_distribution(df):
+def test_the_uncensored_crps_matches_the_closed_form_of_the_t_distribution(df, stats):
     loc, scale = 0.2, 0.45
     d = CensoredStudentT(loc, scale, df, upper=loc + 1000.0 * scale)
     for y in (-0.8, 0.0, 0.2, 0.9):
@@ -659,6 +664,7 @@ def test_an_arm_that_abstains_on_one_blast_is_not_a_candidate(corpus):
 
 @pytest.fixture(scope="module")
 def small_run(corpus):
+    pytest.importorskip("sklearn")
     from blastfrag.benchmark import default_arms, run_benchmark
 
     keep = (

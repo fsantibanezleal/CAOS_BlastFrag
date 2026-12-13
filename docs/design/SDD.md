@@ -5,7 +5,10 @@ ADR-0075 asks for this document before the code. **For everything up to 0.3.0 it
 retroactive requirement names the test that already held it, and its convergence was checked by running that
 test, not assumed. The three features of 0.4.0 (the in-situ cap, the network width sweep, common support) and the five of 0.5.0
 (the partially pooled rock factor, the site-centred residual learner, kill criteria as data, the two published
-interval arms, the public integrity report) were designed here first, in `features/`, before their code.
+interval arms, the public integrity report) were designed here first, in `features/`, before their code. The shrunk
+anchor of 0.6.0 was specified in a brief and recorded here afterwards (`features/shrunk-anchor/`, written
+2026-12-13 from the tests that already held it); the two methods of 0.7.0 were specified in briefs before their code
+and recorded here (`features/scale-free-anchor/`, `features/imputed-anchor/`).
 
 ## Problem and non-goals
 
@@ -73,6 +76,9 @@ One acceptance criterion per method, each held by a named test in `features/ladd
 | Partially pooled rock factor (0.5.0) | a method of this package; Kuznetsov equation | exact against brute force, no leakage, calibrated intervals; kill criterion `POOLED_KILL` |
 | Site-centred residual learner (0.5.0) | a method of this package | signs follow the equation, no site identifier in its inputs; kill criterion `RESIDUAL_KILL` |
 | Gaussian process, quantile boosting (0.5.0) | Gao et al. 2018; Wang et al. 2026 | five kernels chosen without the held-out site; three ordered levels |
+| Shrunk Kuznetsov anchor, published and transfer forms (0.6.0) | a method of this package; Kuznetsov equation | reference scores reproduced, abstains without geometry, capped; kill criteria `ANCHOR_KILL`, `CALIBRATION_KILL` (`features/shrunk-anchor/`) |
+| Scale-free Kuznetsov anchor (0.7.0) | a method of this package | the scale-free identity holds on every blast with geometry, no diameter read; kill criterion `SCALE_FREE_KILL` (`features/scale-free-anchor/`) |
+| Shrunk anchor with an imputed diameter (0.7.0) | a method of this package | equals the transfer form on every blast with geometry, answers every blast; kill criterion `IMPUTED_KILL` (`features/imputed-anchor/`) |
 | Null and oracle | controls | they bracket every protocol |
 
 ## Cases
@@ -119,6 +125,18 @@ is the CI job that installs the core alone and runs the full integrity and recon
     absolute log error by 0.05 against the transfer arm's zero-shot median (the last alone is "partial");
   - the site-centred residual learner is refuted if, on both row sets, it is not 0.05 above the best
     Kuznetsov-family arm and the site-resampled 95 percent interval of the difference includes zero.
+- **The criteria of 0.6.0 and 0.7.0**, declared as data in the same module and pinned the same way, each written
+  after the exploration that found its method and saying so:
+  - `ANCHOR_KILL` and `CALIBRATION_KILL`, the shrunk anchor's level and its calibration by revealed blasts;
+  - `SCALE_FREE_KILL`: supported if the score beats the best arm that answers every blast by 0.05, the 90 percent
+    interval of the difference lies above zero, and the error on the blasts without geometry is below the
+    comparator's. In the default run of 0.7.0 the rule picks `shrunk-anchor-imputed` and the verdict is refuted;
+    the criterion was not edited;
+  - `IMPUTED_KILL`: supported if the score beats the best arm that answers every blast and is not a method of this
+    package by 0.05, the interval lies above zero in the plain and the twin-excluded run, and the score is not
+    below the scale-free anchor's.
+- **A confirmation that cannot be run.** The field holdout publishes its diameter, so the imputed arm equals the
+  transfer form there; the scale-free anchor's sealed confirmation on it failed and is reported.
 - **A verdict that rests on one row set**: every grouped score is reported on both supports, and a verdict that
   differs between them says so.
 - **A single lucky split**: the random protocols are repeated and reported as a spread.

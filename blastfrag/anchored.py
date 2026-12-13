@@ -41,9 +41,10 @@ from .classical import kuznetsov_x50_m
 from .geometry import GeometryUnavailable, has_absolute_geometry, reconstruct_pattern
 from .models import Arm
 from .rockfactor import SITE_ROCK_FACTOR
+from .scalefree import scale_free_term
 from .types import Blast, Prediction
 
-__all__ = ["GRID", "MIN_SITES", "ShrunkAnchor", "ShrunkAnchorTransfer", "k_shot_curve"]
+__all__ = ["GRID", "MIN_SITES", "ShrunkAnchor", "ShrunkAnchorImputed", "ShrunkAnchorTransfer", "k_shot_curve"]
 
 GRID: tuple[float, ...] = (0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6)
 """Candidate shrinkage weights toward the grand mean; ties in the inner score keep the first."""
@@ -437,3 +438,74 @@ class ShrunkAnchorTransfer(ShrunkAnchor):
         "site's anchor comes from the line fitted on the other training sites"
     )
     uses_site_constant = False
+
+
+class ShrunkAnchorImputed(ShrunkAnchorTransfer):
+    """The transfer arm, with the missing hole diameter of a blast without absolute geometry imputed.
+
+    With the pattern ratios fixed the Kuznetsov size scales as ``B^(1/2)`` and ``B = (B/D) D``, so
+    ``ln k1 = scale_free_term(blast) + 0.5 ln D`` (``D`` in metres, :mod:`blastfrag.scalefree`): a record
+    without a diameter lacks exactly one number per site. The diameter is replaced by the mean over the
+    training sites that publish one of ``ln D``, each site weighing one, and the blast then joins the
+    prediction like any other. A blast with geometry is resolved by the parent, unchanged; a blast without
+    geometry never enters a fit (the parent excludes it), so the fit is the transfer arm's and only the
+    prediction of such a blast differs.
+    """
+
+    name = "shrunk-anchor-imputed"
+    source = (
+        "Kuznetsov 1973 with Cunningham's correction (Hudaverdi et al. 2010 Eq. 1) at a rock factor "
+        "predicted from Young's modulus by a log-linear line over the training sites, entering at the "
+        "site level, plus a within-site fixed-effect response to ln XB and ln H/B, shrunk toward the "
+        "grand mean of the site means by a weight chosen by an inner leave-one-site-out; where a site "
+        "publishes no hole diameter the diameter is imputed by the training mean of the published ones, "
+        "which is one number per site because the size scales as B^(1/2) at fixed pattern ratios; a "
+        "calibration of this package"
+    )
+    fitted_on = (
+        "the training rows of each split: the rock-factor line (one point per site), the within-site "
+        "slopes, the grand mean, the shrinkage weight by an inner leave-one-site-out, and the mean of "
+        "the log hole diameter over the training sites that publish one, by which a missing diameter is "
+        "imputed (one number per site, because the size scales as B^(1/2) at fixed pattern ratios). A "
+        "training site's anchor comes from the line fitted on the other training sites"
+    )
+
+    def __init__(self, rock_factors: dict[str, float] | None = None) -> None:
+        super().__init__(rock_factors)
+        self.half_ln_d: float | None = None
+
+    def _resolve(self, blast: Blast, *, training: bool) -> tuple[_Row | None, str | None]:
+        if not training and self.half_ln_d is not None and not has_absolute_geometry(blast):
+            return _Row(blast, scale_free_term(blast) + self.half_ln_d, None), None
+        return super()._resolve(blast, training=training)
+
+    def fit(self, blasts: Sequence[Blast]) -> "ShrunkAnchorImputed":
+        diameters_m: dict[str, float] = {}
+        for b in blasts:
+            if b.x50_m is not None and b.site not in diameters_m and has_absolute_geometry(b):
+                diameters_m[b.site] = reconstruct_pattern(b).hole_diameter_mm / 1000.0
+        if not diameters_m:
+            raise ValueError(
+                "the imputed shrunk anchor needs at least one training site that publishes a hole "
+                "diameter, got none"
+            )
+        previous = self.half_ln_d
+        self.half_ln_d = 0.5 * float(np.mean([np.log(d) for d in diameters_m.values()]))
+        try:
+            super().fit(blasts)
+        except ValueError:
+            self.half_ln_d = previous
+            raise
+        self._summary |= {
+            "imputed_half_ln_d": self.half_ln_d,
+            "imputed_diameter_mm": float(1000.0 * np.exp(2.0 * self.half_ln_d)),
+            "n_diameter_sites": len(diameters_m),
+        }
+        return self
+
+    def predict(self, blasts: Sequence[Blast], revealed: Sequence[Blast] | None = None) -> list[Prediction]:
+        out = super().predict(blasts, revealed)
+        for b, p in zip(blasts, out):
+            if p.detail is not None:
+                p.detail["diameter_imputed"] = not has_absolute_geometry(b)
+        return out

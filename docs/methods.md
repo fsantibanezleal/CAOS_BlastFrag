@@ -25,6 +25,12 @@ the model fails, and records anything the source did not print.
 12. [Interval arms](methods/12_interval-arms.md), Gaussian process regression and quantile gradient boosting.
 13. [The shrunk Kuznetsov anchor](methods/13_shrunk-anchor.md), a method of this package: the Kuznetsov level of
     the site, a within-site response, shrinkage chosen by a nested leave-one-site-out.
+14. [The scale-free Kuznetsov anchor](methods/14_scale-free-anchor.md), a method of this package: the hole diameter
+    is a site constant, so the Kuznetsov level is taken at a unit diameter and the constant is learned; it answers
+    every blast, the sites without a published diameter included. Superseded in the same release by 15.
+15. [The shrunk anchor with an imputed diameter](methods/15_imputed-anchor.md), a method of this package: the
+    shrunk anchor where the diameter is published, the training mean of the published diameters where it is not;
+    of the arms fitted on the training rows that answer every blast, it scores highest.
 
 ## The ladder at a glance
 
@@ -56,6 +62,12 @@ Apart from the in-sample regression, no interval excludes zero: ten sites do not
 arms from predicting the corpus mean, or from each other. The two methods of this package are refuted by
 their declared criteria (2026-12-06); the pooled rock factor's intervals are calibrated (coverage 0.912) and
 its k-shot curve is in [its page](methods/09_pooled-rock-factor.md).
+
+The table predates the methods of 0.6.0 and 0.7.0, whose scores are reported on their pages with 90 percent
+intervals of the difference to a comparator: the shrunk anchor ([13](methods/13_shrunk-anchor.md)), the scale-free
+anchor ([14](methods/14_scale-free-anchor.md), 0.236 over all 97 blasts) and the shrunk anchor with an imputed
+diameter ([15](methods/15_imputed-anchor.md), 0.420 over all 97 blasts, interval of the difference to
+`quantile-boosting` 0.187 to 0.817).
 
 ## Not implemented, and why
 

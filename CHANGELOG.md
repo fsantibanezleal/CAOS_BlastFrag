@@ -17,7 +17,7 @@ All notable changes to this project. Format follows Keep a Changelog; newest on 
   `shrunk-anchor-imputed` return `Prediction.interval_90_m` and `Prediction.distribution` at zero and after `k`
   revealed blasts, centred on the point (plus the calibration shift), scale and degrees of freedom from the arm's own
   variance components (`tau2`, `sig2`, `n_sites`, the new `n_rows`, and the imputation variance `imp_var` where the
-  diameter is imputed; Welch-Satterthwaite `df`). Every point prediction is unchanged at every `k` (to four units in the last place across platforms), and
+  diameter is imputed; Welch-Satterthwaite `df`). Every point prediction is unchanged at every `k` (to a relative 1e-10 across platforms), and
   its median equals the point. `imputation_variance` and `ShrunkAnchor.predictive`. Method:
   `docs/methods/16_anchor-predictive.md`.
 - `anchored.k_shot_curve` gains `by_k` (coverage, CRPS, mean log width and mean absolute log error per revealed count,

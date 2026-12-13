@@ -31,7 +31,8 @@ mean by a weight chosen by a nested leave-one-site-out, and the cap at the in-si
 Two properties follow from the construction and are tested:
 
 - on every blast with absolute geometry the prediction is that of `shrunk-anchor-transfer` fitted on the same rows
-  (Miami has no published rock factor, so it never enters the transfer form's fit, and the fit is identical);
+  (the transfer form leaves every training blast without absolute geometry out of its fit, and the imputation acts
+  only at prediction, so the fit is identical);
 - the imputed diameter is an input statistic of the training sites, never an outcome; the held-out site enters no
   fit.
 

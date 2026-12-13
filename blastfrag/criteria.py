@@ -27,6 +27,7 @@ __all__ = [
     "ANCHOR_KILL",
     "SCALE_FREE_KILL",
     "IMPUTED_KILL",
+    "PREDICTIVE_KILL",
     "CALIBRATION_KILL",
     "digest",
     "evaluate_anchor",
@@ -34,6 +35,7 @@ __all__ = [
     "evaluate_pooled",
     "evaluate_residual",
     "evaluate_imputed",
+    "evaluate_predictive",
     "evaluate_scale_free",
     "TIE_FINDING",
 ]
@@ -176,6 +178,54 @@ IMPUTED_KILL: dict[str, object] = {
         "score_margin": 0.05,
         "interval_level": 0.90,
         "interval": "site-resampled bootstrap of the score difference on the blasts both arms answered",
+        "float_tolerance": 1e-12,
+        "verdicts": ["supported", "partial", "refuted", "not evaluated"],
+        "declared_after_exploration": True,
+    },
+}
+
+
+PREDICTIVE_KILL: dict[str, object] = {
+    "id": "anchor-predictive",
+    "text": (
+        "The censored predictive of the shrunk anchor was found on 2026-12-13 by an exploration of predictive"
+        " forms for the imputed shrunk anchor on this corpus, and this criterion was written after that "
+        "exploration. Under leave-one-site-out over all blasts, the predictive of the imputed shrunk anchor "
+        "is supported if (1) its mean continuous ranked probability score of ln x50 is below, by at least "
+        "0.03, that of the comparator, the arm with the lowest such score among the arms that answer every "
+        "blast with a predictive distribution, are fitted on the training rows only and are not methods of "
+        "this package, and the site-resampled 90 percent interval of the difference lies below zero both in "
+        "the plain run and in the twin-excluded run; (2) the pooled coverage of its 90 percent intervals is "
+        "at least 0.85 at zero revealed blasts and at three revealed blasts; and (3) on the blasts with "
+        "resolvable geometry, at three revealed blasts, its mean score is below that of the pooled rock "
+        "factor under the same draws by at least 0.03. It is partial if (1) holds and one of (2) and (3) "
+        "fails, and refuted otherwise. The interval score against quantile boosting is reported beside it and"
+        " does not decide it."
+    ),
+    "data": {
+        "row_set": "all",
+        "arm": "shrunk-anchor-imputed",
+        "comparator_rule": (
+            "the lowest mean continuous ranked probability score of ln x50 under leave-one-site-out among "
+            "arms that answered every blast with a predictive distribution, whose tier is not control and "
+            "whose in_sample_corpus, uses_site_constant and router_in_sample are all false, excluding the "
+            "arm itself and the methods of this package; ties keep the first in run order"
+        ),
+        "methods_of_this_package": [
+            "pooled-rock-factor", "site-centred-residual", "shrunk-anchor", "shrunk-anchor-transfer",
+            "scale-free-anchor", "shrunk-anchor-imputed",
+        ],
+        "runs": ["plain", "twin-excluded"],
+        "crps_margin": 0.03,
+        "interval_level": 0.90,
+        "interval": (
+            "site-resampled bootstrap of the mean per-blast CRPS difference on the blasts both arms answer"
+        ),
+        "coverage_level": 0.90,
+        "coverage_floor": 0.85,
+        "k": 3,
+        "k3_crps_margin_vs_pooled": 0.03,
+        "k3_pooled_row_set": "geometry",
         "float_tolerance": 1e-12,
         "verdicts": ["supported", "partial", "refuted", "not evaluated"],
         "declared_after_exploration": True,
@@ -473,6 +523,71 @@ def evaluate_imputed(row: Mapping[str, object]) -> dict[str, object]:
             },
             "not_below_scale_free": {
                 "value": gap, "scale_free_score": reference, "passes": not_below,
+            },
+        },
+        "verdict": verdict,
+    }
+
+
+def evaluate_predictive(row: Mapping[str, object]) -> dict[str, object]:
+    """Apply :data:`PREDICTIVE_KILL` to the comparison row of the predictive of the imputed shrunk anchor.
+
+    ``row`` carries ``arm``, ``comparator``, ``n_blasts_compared``, ``score`` and ``comparator_score``
+    (mean CRPS of ln x50 over all blasts), ``difference`` (arm minus comparator, negative favours the
+    arm) with ``interval_90`` (low, high) of the plain run, ``twin_difference`` and ``twin_interval_90``
+    of the twin-excluded run (None where it could not be scored), ``coverage_k0`` and ``coverage_k3`` (pooled
+    coverage of the 90 percent intervals at zero and at three revealed blasts, all blasts), and
+    ``k3_geometry_score`` and ``k3_pooled_score`` (mean CRPS at three revealed blasts on the blasts with
+    resolvable geometry, of the arm and of the pooled rock factor under the same draws; None where not
+    scored). A clause whose figure is missing does not pass. """
+    d = PREDICTIVE_KILL["data"]
+    assert isinstance(d, dict)
+    tol = d["float_tolerance"]
+    point = float(row["difference"])  # type: ignore[arg-type]
+    low, high = (float(x) for x in row["interval_90"])  # type: ignore[union-attr]
+    twin = row.get("twin_interval_90")
+    twin_high = None if twin is None else float(twin[1])  # type: ignore[index]
+    margin = point <= -d["crps_margin"] + tol
+    below_both = high < 0.0 and twin_high is not None and twin_high < 0.0
+    first = margin and below_both
+    c0, c3 = row.get("coverage_k0"), row.get("coverage_k3")
+    floor = d["coverage_floor"]
+    second = c0 is not None and c3 is not None and float(c0) >= floor - tol and float(c3) >= floor - tol  # type: ignore[arg-type]
+    arm_k3, pooled_k3 = row.get("k3_geometry_score"), row.get("k3_pooled_score")
+    gap = None if arm_k3 is None or pooled_k3 is None else float(pooled_k3) - float(arm_k3)  # type: ignore[arg-type]
+    third = gap is not None and gap >= d["k3_crps_margin_vs_pooled"] - tol
+    if not first:
+        verdict = "refuted"
+    elif second and third:
+        verdict = "supported"
+    elif second or third:
+        verdict = "partial"
+    else:
+        verdict = "refuted"
+    return {
+        "criterion_id": PREDICTIVE_KILL["id"],
+        "criterion_digest": digest(PREDICTIVE_KILL),
+        "arm": row["arm"],
+        "comparator": row["comparator"],
+        "n_blasts_compared": row.get("n_blasts_compared"),
+        "score": row["score"],
+        "comparator_score": row["comparator_score"],
+        "difference": point,
+        "interval_90": [low, high],
+        "twin_difference": row.get("twin_difference"),
+        "twin_interval_90": None if twin is None else [float(x) for x in twin],  # type: ignore[union-attr]
+        "coverage_k0": c0,
+        "coverage_k3": c3,
+        "k3_geometry_score": arm_k3,
+        "k3_pooled_score": pooled_k3,
+        "clauses": {
+            "crps_margin_and_interval_both_runs": {
+                "floor": d["crps_margin"], "value": -point, "high": high, "twin_high": twin_high,
+                "margin_passes": margin, "passes": first,
+            },
+            "coverage_floor_k0_and_k3": {"floor": floor, "k0": c0, "k3": c3, "passes": second},
+            "below_pooled_at_k3": {
+                "floor": d["k3_crps_margin_vs_pooled"], "value": gap, "passes": third,
             },
         },
         "verdict": verdict,

@@ -577,7 +577,7 @@ def test_the_documents_of_the_two_existing_arms_read_as_before(corpus, cls):
         "w", "gamma", "grand_mean_ln_m", "inputs", "site_mean", "output",
         "rock_factor" if cls.transfer else "rock_factors",
     }
-    assert set(document) == old_keys | {"imputed_half_ln_d"}
+    assert set(document) == old_keys | {"imputed_half_ln_d", "predictive"}
     assert document["site_mean"] == (
         "three means over the blasts of the same site in the batch: ln of the Kuznetsov size at a "
         "rock factor of one (metres), ln XB_m and ln H_over_B; passed to the reader as site_mean"

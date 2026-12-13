@@ -41,7 +41,9 @@ from .models import (
 )
 from .types import FEATURES, Blast
 
-__all__ = ["PORTABLE_SCHEMA", "export_arm", "predict_portable", "f32", "PortableError"]
+__all__ = [
+    "PORTABLE_SCHEMA", "export_arm", "predict_portable", "predict_portable_interval", "f32", "PortableError",
+]
 
 PORTABLE_SCHEMA = "blastfrag.portable/v1"
 
@@ -337,6 +339,13 @@ def export_arm(arm: Arm, *, engine_version: str | None = None) -> dict[str, obje
                 "x50 = min(exp(ln x50), XB_m); the site level is ln A plus the site mean of ln k1"
             ),
             "imputed_half_ln_d": None,
+            "predictive": {
+                "tau2": float(arm.tau2),  # type: ignore[arg-type]
+                "sig2": float(arm.sig2),  # type: ignore[arg-type]
+                "n_sites": int(arm.n_sites),  # type: ignore[arg-type]
+                "n_rows": int(arm.n_rows),  # type: ignore[arg-type]
+                "imputed_var": float(arm.imp_var) if isinstance(arm, ShrunkAnchorImputed) else 0.0,
+            },
         }
         if isinstance(arm, ShrunkAnchorImputed):
             doc["imputed_half_ln_d"] = float(arm.half_ln_d)  # type: ignore[arg-type]
@@ -595,6 +604,56 @@ def _walk_gbr(tree: Mapping, z32: Sequence[float]) -> float:
     while left[node] != -1:
         node = left[node] if z32[feature[node]] <= t[node] else right[node]
     return t[node]
+
+
+def predict_portable_interval(
+    document: Mapping,
+    blast_or_features: Blast | Mapping[str, float] | Sequence[float],
+    *,
+    site_mean: Sequence[float] | None = None,
+    site: str | None = None,
+    level: float = 0.90,
+    diameter_imputed: bool | None = None,
+) -> tuple[tuple[float, float] | None, str | None]:
+    """The central ``level`` interval of the size, in metres, from a ``shrunk-anchor`` document, at zero
+    revealed blasts: the censored predictive of the arm. Its centre is the log of the point
+    (:func:`predict_portable`); ``site_part = tau2 + imputed_var (only where the blast has no published hole
+    diameter) + tau2 / n_sites``, ``scale^2 = site_part + sig2`` and ``df = scale^4 / (site_part^2 /
+    (n_sites - 1) + sig2^2 / (n_rows - n_sites))``, real valued; the interval is the two quantiles of a
+    Student-t of ``df`` degrees of freedom, times ``scale`` plus the centre, the upper one at most
+    ``ln XB_m``.
+
+    Returns ``((low, high), None)``, or ``(None, reason)`` where :func:`predict_portable` declines or the
+    document has no ``predictive`` object. ``diameter_imputed`` says whether the blast is one without a
+    published hole diameter, whose imputed value adds ``imputed_var`` to the site variance; left as None
+    it is read from a :class:`~blastfrag.types.Blast` and taken as False for features.
+    """
+    from .distributions import CensoredStudentT
+    from .geometry import has_absolute_geometry
+
+    if document.get("kind") != "shrunk-anchor":
+        return None, f"a {document.get('kind')} document has no portable interval"
+    predictive = document.get("predictive")
+    if predictive is None:
+        return None, "the document has no predictive object"
+    value, reason = predict_portable(document, blast_or_features, site_mean=site_mean, site=site)
+    if value is None:
+        return None, reason
+    x = _features(blast_or_features)
+    if diameter_imputed is None:
+        diameter_imputed = isinstance(blast_or_features, Blast) and not has_absolute_geometry(
+            blast_or_features
+        )
+    n_sites, n_rows = predictive["n_sites"], predictive["n_rows"]
+    tau2_site = predictive["tau2"] + (predictive["imputed_var"] if diameter_imputed else 0.0)
+    site_part = tau2_site + predictive["tau2"] / n_sites
+    scale2 = site_part + predictive["sig2"]
+    df = scale2**2 / (site_part**2 / (n_sites - 1) + predictive["sig2"] ** 2 / (n_rows - n_sites))
+    distribution = CensoredStudentT(
+        math.log(value), math.sqrt(scale2), max(df, 1.0), math.log(x[FEATURES.index("XB_m")])
+    )
+    low, high = distribution.interval(level)
+    return (math.exp(low), math.exp(high)), None
 
 
 def _plausible(document: Mapping, value: float) -> tuple[float | None, str | None]:

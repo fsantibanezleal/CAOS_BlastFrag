@@ -1,4 +1,4 @@
-"""The benchmark with the proposed methods: schema 3.1, the verdicts, the twin sensitivity and what must not
+"""The benchmark with the proposed methods: schema 3.2, the verdicts, the twin sensitivity and what must not
 move.
 
 Runs the sweep once with few draws (the grouped protocol that carries every verdict does not depend on the
@@ -59,7 +59,7 @@ def test_every_protocol_scores_every_new_arm(result):
 
 def test_the_schema_moves_additively_and_a_v3_reader_still_reads_it(result):
     document = json.loads(json.dumps(result.to_document(), allow_nan=False))
-    assert document["schema"] == BENCHMARK_SCHEMA == "blastfrag.benchmark/v3.1"
+    assert document["schema"] == BENCHMARK_SCHEMA == "blastfrag.benchmark/v3.2"
     # what a v3 reader reads: the verdict's declared keys, the digest, the repeats, and arm by protocol
     for key in ("dataset_digest", "n_repeats", "verdict", "provenance", "protocols"):
         assert key in document

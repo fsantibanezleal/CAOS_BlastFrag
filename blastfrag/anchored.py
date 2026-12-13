@@ -29,28 +29,59 @@ Two arms share this implementation and differ only in where the rock factor come
     :class:`~blastfrag.models.KuznetsovTransfer` fits it, so nothing is read of the target site beyond
     its inputs. For a training site the anchor comes from the line fitted on the OTHER training sites,
     so the within-site fit sees the anchor error a new site would carry.
+
+Each arm also returns the censored predictive of ``ln x50``
+(:class:`~blastfrag.distributions.CensoredStudentT`), at zero and at k revealed blasts, with the point
+unchanged as its median. Its centre is the log of the point (plus the calibration shift once blasts are
+revealed) and its spread comes from the variance components of the inner leave-one-site-out that the fit
+already holds::
+
+    v_k      = tau2_site                            (k = 0)
+               1 / (k / sig2 + 1 / tau2_site)       (k >= 1, the posterior variance of the site's level)
+    tau2_site = tau2 (+ the imputation variance where the diameter is imputed)
+    site_part = v_k + tau2 / S,    scale^2 = site_part + sig2
+    df       = scale^4 / (site_part^2 / (S - 1) + sig2^2 / (N - S))      (Welch-Satterthwaite)
+
+``S`` is the number of training sites and ``N`` the number of training rows (the denominator of ``sig2`` is
+``N - S``). The prediction is capped at the in-situ block size, so the distribution is censored there.
 """
 
 from __future__ import annotations
 
+import dataclasses
+import math
 from typing import Sequence
 
 import numpy as np
 
 from .classical import kuznetsov_x50_m
+from .distributions import CensoredStudentT
 from .geometry import GeometryUnavailable, has_absolute_geometry, reconstruct_pattern
 from .models import Arm
 from .rockfactor import SITE_ROCK_FACTOR
 from .scalefree import scale_free_term
 from .types import Blast, Prediction
 
-__all__ = ["GRID", "MIN_SITES", "ShrunkAnchor", "ShrunkAnchorImputed", "ShrunkAnchorTransfer", "k_shot_curve"]
+__all__ = [
+    "GRID", "MIN_SITES", "ShrunkAnchor", "ShrunkAnchorImputed", "ShrunkAnchorTransfer", "imputation_variance",
+    "k_shot_curve",
+]
 
 GRID: tuple[float, ...] = (0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6)
 """Candidate shrinkage weights toward the grand mean; ties in the inner score keep the first."""
 
 MIN_SITES = 3
 """Fewer training sites than this and the inner leave-one-site-out has nothing to select on."""
+
+
+def imputation_variance(half_ln_d: Sequence[float]) -> float:
+    """The variance of the imputed ``0.5 ln D`` of a site, from the values of the training sites that
+    publish a diameter (one per site, ``D`` in metres): ``var(h, ddof=1) (1 + 1 / m)``, the predictive
+    variance of one more site's value; 0.0 below two sites."""
+    m = len(half_ln_d)
+    if m < 2:
+        return 0.0
+    return float(np.var(np.asarray(half_ln_d, dtype=float), ddof=1)) * (1.0 + 1.0 / m)
 
 
 class _Row:
@@ -113,6 +144,9 @@ class ShrunkAnchor(Arm):
         self._line: tuple[float, float] | None = None
         self.tau2: float | None = None
         self.sig2: float | None = None
+        self.n_sites: int | None = None
+        self.n_rows: int | None = None
+        self.imp_var = 0.0
         self._summary: dict[str, object] = {}
 
     # -- resolution ----------------------------------------------------------------------------
@@ -228,6 +262,8 @@ class ShrunkAnchor(Arm):
         self.tau2 = max(float(np.var(list(site_err.values()), ddof=1)), 1e-6)
         within = np.array([e - site_err[s] for e, s in zip(err, site_of)])
         self.sig2 = max(float((within ** 2).sum() / (len(rows) - len(sites))), 1e-6)
+        self.n_sites = len(sites)
+        self.n_rows = len(rows)
         self.gamma, self.gm, self._line = self._fit_state(rows)
         self._summary = {
             "w": best,
@@ -265,6 +301,30 @@ class ShrunkAnchor(Arm):
         precision = k / self.sig2
         return float(np.mean(observed_ln_error)) * precision / (precision + 1.0 / self.tau2)
 
+    def predictive(self, blast: Blast, centre: float, k: int = 0) -> CensoredStudentT:
+        """The censored predictive of ``ln x50`` for ``blast``, centred at ``centre`` (a log size), after
+        ``k`` revealed blasts of its site. See the module docstring for the variance and the degrees of
+        freedom."""
+        assert self.tau2 is not None and self.sig2 is not None and self.n_sites and self.n_rows
+        tau2_site = self.tau2 + (0.0 if has_absolute_geometry(blast) else self.imp_var)
+        v = tau2_site if k == 0 else 1.0 / (k / self.sig2 + 1.0 / tau2_site)
+        site_part = v + self.tau2 / self.n_sites
+        scale2 = site_part + self.sig2
+        df = scale2**2 / (
+            site_part**2 / (self.n_sites - 1) + self.sig2**2 / (self.n_rows - self.n_sites)
+        )
+        return CensoredStudentT(centre, math.sqrt(scale2), max(df, 1.0), math.log(blast.XB_m))
+
+    def _with_predictive(self, prediction: Prediction, blast: Blast, centre: float, k: int) -> Prediction:
+        """The prediction with its interval and distribution; an abstention is returned as it is."""
+        if prediction.abstained:
+            return prediction
+        distribution = self.predictive(blast, centre, k)
+        lo, hi = distribution.interval(0.90)
+        return dataclasses.replace(
+            prediction, interval_90_m=(math.exp(lo), math.exp(hi)), distribution=distribution
+        )
+
     def predict(self, blasts: Sequence[Blast], revealed: Sequence[Blast] | None = None) -> list[Prediction]:
         """One prediction per blast, in order. Reads a measured size only of the ``revealed`` blasts.
 
@@ -272,6 +332,9 @@ class ShrunkAnchor(Arm):
         was measured, not among ``blasts``), each site's level is moved by :meth:`calibration_shift` of the
         revealed blasts' log errors, the site mean of the design being taken over the predicted and the
         revealed blasts together (the site's planned set).
+
+        Every answered blast carries ``interval_90_m`` and ``distribution``, the censored predictive (see
+        :meth:`predictive`), whose median is the log of the point; an abstention carries neither.
         """
         if self.w is None or self.gamma is None or self.gm is None:
             return [self._abstain(b, "the shrunk anchor has not been fitted") for b in blasts]
@@ -291,16 +354,21 @@ class ShrunkAnchor(Arm):
         for i, r, (x50, anchor_m, term, capped) in zip(
             pos, rows, self._predict_rows(rows, state, self.w)
         ):
-            out[i] = self._guarded(
+            out[i] = self._with_predictive(
+                self._guarded(
+                    r.blast,
+                    x50,
+                    detail={
+                        "anchor_m": anchor_m,
+                        "w": self.w,
+                        "gamma": [float(g) for g in self.gamma],
+                        "within_term": term,
+                        "capped": capped,
+                    },
+                ),
                 r.blast,
-                x50,
-                detail={
-                    "anchor_m": anchor_m,
-                    "w": self.w,
-                    "gamma": [float(g) for g in self.gamma],
-                    "within_term": term,
-                    "capped": capped,
-                },
+                math.log(x50),
+                0,
             )
         return out  # type: ignore[return-value]
 
@@ -327,7 +395,14 @@ class ShrunkAnchor(Arm):
                 "n_revealed": len(errors[b.site]),
                 "capped": raw > b.XB_m,
             }
-            out.append(self._guarded(b, min(raw, b.XB_m), detail=detail))
+            out.append(
+                self._with_predictive(
+                    self._guarded(b, min(raw, b.XB_m), detail=detail),
+                    b,
+                    float(np.log(pred.x50_m)) + shifts[b.site],
+                    len(errors[b.site]),
+                )
+            )
         return out
 
 
@@ -338,6 +413,7 @@ def k_shot_curve(
     ks: Sequence[int] = (0, 1, 2, 3, 5),
     n_draws: int = 100,
     seed: int = 0,
+    row_set: str = "geometry",
 ) -> dict[str, object]:
     """How many measured blasts calibrate a new mine, for a shrunk anchor: the same draws as
     :func:`blastfrag.pooling.k_shot_curve` (seeded by site index, ``k`` and draw), the same comparator (the
@@ -347,14 +423,26 @@ def k_shot_curve(
 
     The arm is fitted once per held-out site on the other sites; the revealed blasts never enter the fit,
     only :meth:`ShrunkAnchor.calibration_shift`.
+
+    ``by_k`` adds, per revealed count, the scores of the predictive distribution with exactly the
+    aggregation of :func:`blastfrag.pooling.k_shot_curve`: for each draw the blasts not revealed of every
+    site are pooled and scored (:func:`blastfrag.metrics.distribution_score`), and the median over draws
+    is reported.
+
+    ``row_set`` is ``"geometry"`` (the blasts with resolvable geometry, as the pooled rock factor is
+    scored) or ``"all"`` (every blast with a measured size, the sites sorted over all of them; the
+    comparator needs absolute geometry, so it is not computed and its fields are None).
     """
     import random
 
     from .metrics import distribution_score
     from .models import KuznetsovTransfer
-    from .pooling import _comparator_predictions, _resolvable
+    from .pooling import _comparator_predictions, _resolvable, _summary
 
-    rows = _resolvable(blasts)
+    if row_set not in ("geometry", "all"):
+        raise ValueError(f"row_set must be 'geometry' or 'all', got {row_set!r}")
+    rows = _resolvable(blasts) if row_set == "geometry" else [b for b in blasts if b.x50_m is not None]
+    with_comparator = row_set == "geometry"
     by_site: dict[str, list[Blast]] = {}
     for blast in rows:
         by_site.setdefault(blast.site, []).append(blast)
@@ -367,8 +455,12 @@ def k_shot_curve(
             arms[site] = None
     per_site: dict[str, dict[str, dict]] = {site: {} for site in sites}
     median: dict[str, dict[str, object]] = {}
+    by_k: list[dict[str, object]] = []
     for k in ks:
         skipped: list[str] = []
+        draws = 1 if k == 0 else n_draws
+        tested: list[list[Blast]] = [[] for _ in range(draws)]
+        pooled: list[list[Prediction]] = [[] for _ in range(draws)]
         for index, site in enumerate(sites):
             members = sorted(by_site[site], key=lambda b: b.blast_id)
             arm = arms[site]
@@ -379,9 +471,12 @@ def k_shot_curve(
             a_mae, c_mae = [], []
             if k == 0:
                 a_pred = arm.predict(members)
-                c_pred = KuznetsovTransfer().fit([b for b in rows if b.site != site]).predict(members)
+                tested[0].extend(members)
+                pooled[0].extend(a_pred)
                 a_mae.append(distribution_score(members, a_pred)["mae_log"])
-                c_mae.append(distribution_score(members, c_pred)["mae_log"])
+                if with_comparator:
+                    c_pred = KuznetsovTransfer().fit([b for b in rows if b.site != site]).predict(members)
+                    c_mae.append(distribution_score(members, c_pred)["mae_log"])
             else:
                 for d in range(n_draws):
                     rng = random.Random(seed + 1_000_003 * index + 10_007 * k + d)
@@ -389,10 +484,12 @@ def k_shot_curve(
                     ids = {b.blast_id for b in revealed}
                     remaining = [b for b in members if b.blast_id not in ids]
                     calibrated = arm.predict(remaining, revealed=revealed)
+                    tested[d].extend(remaining)
+                    pooled[d].extend(calibrated)
                     a_mae.append(distribution_score(remaining, calibrated)["mae_log"])
-                    c_mae.append(
-                        distribution_score(remaining, _comparator_predictions(remaining, revealed))["mae_log"]
-                    )
+                    if with_comparator:
+                        baseline = _comparator_predictions(remaining, revealed)
+                        c_mae.append(distribution_score(remaining, baseline)["mae_log"])
             a_vals = [v for v in a_mae if v is not None]
             c_vals = [v for v in c_mae if v is not None]
             per_site[site][str(k)] = {
@@ -410,13 +507,30 @@ def k_shot_curve(
             "n_sites": len(kept),
             "skipped_sites": skipped,
         }
+        scored = [distribution_score(t, p) for t, p in zip(tested, pooled) if t]
+        by_k.append(
+            {
+                "k": k,
+                "n_draws": len(scored),
+                "skipped_sites": skipped,
+                "anchor": {
+                    "mae_log": _summary([b["mae_log"] for b in scored]),
+                    "coverage_90": _summary([b["coverage_90"] for b in scored]),
+                    "crps_ln": _summary([b["crps_ln"] for b in scored]),
+                    "mean_log_width_90": _summary([b["mean_log_width_90"] for b in scored]),
+                    "n_scored": _summary([float(b["n_scored"]) for b in scored]),
+                },
+            }
+        )
     return {
         "arm": arm_class.name,
+        "row_set": row_set,
         "ks": [int(k) for k in ks],
         "n_draws": n_draws,
         "seed": seed,
         "median_site_mae_log": median,
         "per_site": per_site,
+        "by_k": by_k,
     }
 
 
@@ -489,12 +603,14 @@ class ShrunkAnchorImputed(ShrunkAnchorTransfer):
                 "the imputed shrunk anchor needs at least one training site that publishes a hole "
                 "diameter, got none"
             )
-        previous = self.half_ln_d
+        previous, previous_var = self.half_ln_d, self.imp_var
+        half_ln_d = [0.5 * float(np.log(d)) for d in diameters_m.values()]
         self.half_ln_d = 0.5 * float(np.mean([np.log(d) for d in diameters_m.values()]))
+        self.imp_var = imputation_variance(half_ln_d)
         try:
             super().fit(blasts)
         except ValueError:
-            self.half_ln_d = previous
+            self.half_ln_d, self.imp_var = previous, previous_var
             raise
         self._summary |= {
             "imputed_half_ln_d": self.half_ln_d,

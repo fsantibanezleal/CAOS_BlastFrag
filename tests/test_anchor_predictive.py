@@ -815,7 +815,7 @@ def test_the_portable_interval_declines_like_the_portable_point(corpus):
     assert value is None and "predictive" in reason
 
 
-# -- the package itself ---------------------------------------------------------------------------------------
+# -- the package itself ------------------------------------------------------------
 
 
 def test_the_package_does_not_import_scipy():

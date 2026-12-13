@@ -8,7 +8,8 @@ test, not assumed. The three features of 0.4.0 (the in-situ cap, the network wid
 interval arms, the public integrity report) were designed here first, in `features/`, before their code. The shrunk
 anchor of 0.6.0 was specified in a brief and recorded here afterwards (`features/shrunk-anchor/`, written
 2026-12-13 from the tests that already held it); the two methods of 0.7.0 were specified in briefs before their code
-and recorded here (`features/scale-free-anchor/`, `features/imputed-anchor/`).
+and recorded here (`features/scale-free-anchor/`, `features/imputed-anchor/`); the censored predictive of 0.8.0 was
+specified in a brief before its code and is in `features/anchor-predictive/`.
 
 ## Problem and non-goals
 
@@ -79,6 +80,7 @@ One acceptance criterion per method, each held by a named test in `features/ladd
 | Shrunk Kuznetsov anchor, published and transfer forms (0.6.0) | a method of this package; Kuznetsov equation | reference scores reproduced, abstains without geometry, capped; kill criteria `ANCHOR_KILL`, `CALIBRATION_KILL` (`features/shrunk-anchor/`) |
 | Scale-free Kuznetsov anchor (0.7.0) | a method of this package | the scale-free identity holds on every blast with geometry, no diameter read; kill criterion `SCALE_FREE_KILL` (`features/scale-free-anchor/`) |
 | Shrunk anchor with an imputed diameter (0.7.0) | a method of this package | equals the transfer form on every blast with geometry, answers every blast; kill criterion `IMPUTED_KILL` (`features/imputed-anchor/`) |
+| Censored predictive of the shrunk anchor (0.8.0) | a method of this package | the median equals every point, no point moves, the t distribution function and quantile match the reference to 1e-10 and 1e-8; kill criterion `PREDICTIVE_KILL` (`features/anchor-predictive/`) |
 | Null and oracle | controls | they bracket every protocol |
 
 ## Cases
@@ -135,6 +137,16 @@ is the CI job that installs the core alone and runs the full integrity and recon
   - `IMPUTED_KILL`: supported if the score beats the best arm that answers every blast and is not a method of this
     package by 0.05, the interval lies above zero in the plain and the twin-excluded run, and the score is not
     below the scale-free anchor's.
+  - `PREDICTIVE_KILL` (0.8.0): supported if the mean continuous ranked probability score of the imputed anchor's
+    predictive is lower than the comparator's (the arm with the lowest such score among those that answer every blast
+    with a distribution, fitted on the training rows only, not a method of this package) by 0.03 with the interval
+    below zero in the plain and the twin-excluded run, its 90 percent intervals cover at least 0.85 at zero and at three
+    revealed blasts, and at three revealed blasts it scores below the pooled rock factor by 0.03 under the same
+    draws; the interval score against quantile boosting is reported and does not decide.
+- **A predictive that over- and under-covers.** The censored predictive covers about 0.89 at zero revealed blasts and
+  about 0.94 once blasts are revealed (level 0.90), and its per-site coverage at zero blasts is 0.36 at Mrica and
+  0.56 at Dongri-Buzurg, the two sites with the largest level errors of the transfer form; a sealed confirmation on the
+  field holdout failed as declared (`docs/methods/16_anchor-predictive.md`).
 - **A confirmation that cannot be run.** The field holdout publishes its diameter, so the imputed arm equals the
   transfer form there; the scale-free anchor's sealed confirmation on it failed and is reported.
 - **A verdict that rests on one row set**: every grouped score is reported on both supports, and a verdict that

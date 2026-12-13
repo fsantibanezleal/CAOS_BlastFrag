@@ -24,6 +24,10 @@ __all__ = [
     "null_model_score",
     "bootstrap_interval",
     "bootstrap_difference_interval",
+    "bootstrap_crps_difference_interval",
+    "bootstrap_interval_score_difference_interval",
+    "bootstrap_paired_mean_interval",
+    "interval_score_ln",
     "distribution_score",
     "worst_rows",
     "quantile",
@@ -381,6 +385,111 @@ def bootstrap_difference_interval(
         raise ValueError(f"only {len(draws)} of {n_boot} bootstrap draws were scoreable")
     tail = (1.0 - level) / 2.0
     return point, quantile(draws, tail), quantile(draws, 1.0 - tail)
+
+
+def interval_score_ln(lo: float, hi: float, y: float, alpha: float = 0.10) -> float:
+    """The interval score (Gneiting and Raftery 2007) of the central ``1 - alpha`` interval ``(lo, hi)``
+    at ``y``, all three on the log scale: ``(hi - lo) + (2 / alpha) max(lo - y, 0) + (2 / alpha) max(y -
+    hi, 0)``. It scores an interval that has no distribution behind it."""
+    return (hi - lo) + (2.0 / alpha) * max(lo - y, 0.0) + (2.0 / alpha) * max(y - hi, 0.0)
+
+
+def bootstrap_paired_mean_interval(
+    sites: Sequence[str],
+    differences: Sequence[float],
+    *,
+    n_boot: int = 2000,
+    level: float = 0.90,
+    seed: int = 0,
+) -> tuple[float, float, float]:
+    """The mean of per-blast differences with a site-resampled interval.
+
+    The resampling is that of :func:`bootstrap_difference_interval`: the sites, in order of first
+    appearance, are drawn with replacement by ``random.Random(seed).choice``, and a resample keeps every
+    blast of a drawn site, so the mean is over blasts and a site weighs its blast count. Returns
+    ``(point, low, high)``. """
+    import random
+
+    if len(differences) < 2:
+        raise ValueError("fewer than two blasts answered by both arms")
+    groups: dict[str, list[float]] = {}
+    for site, value in zip(sites, differences):
+        groups.setdefault(site, []).append(value)
+    sums = [(sum(v), len(v)) for v in groups.values()]
+    point = sum(differences) / len(differences)
+    rng = random.Random(seed)
+    draws: list[float] = []
+    for _ in range(n_boot):
+        total, count = 0.0, 0
+        for _ in range(len(sums)):
+            s, n = rng.choice(sums)
+            total += s
+            count += n
+        draws.append(total / count)
+    tail = (1.0 - level) / 2.0
+    return point, quantile(draws, tail), quantile(draws, 1.0 - tail)
+
+
+def bootstrap_crps_difference_interval(
+    blasts: Sequence[Blast],
+    predictions_a: Sequence[Prediction],
+    predictions_b: Sequence[Prediction],
+    *,
+    n_boot: int = 2000,
+    level: float = 0.90,
+    seed: int = 0,
+) -> tuple[float, float, float]:
+    """Mean per-blast CRPS of ``ln x50`` of arm ``a`` minus that of arm ``b``, with a site-resampled
+    interval, over the blasts both arms answer with a predictive distribution (a negative difference
+    favours ``a``).
+
+    The sites are resampled as in :func:`bootstrap_difference_interval` (see
+    :func:`bootstrap_paired_mean_interval`). Returns ``(point, low, high)``.
+    """
+    by_a = {p.blast_id: p for p in predictions_a}
+    by_b = {p.blast_id: p for p in predictions_b}
+    sites: list[str] = []
+    diffs: list[float] = []
+    for blast in blasts:
+        pa, pb = by_a.get(blast.blast_id), by_b.get(blast.blast_id)
+        if blast.x50_m is None or pa is None or pb is None:
+            continue
+        if pa.abstained or pb.abstained or pa.distribution is None or pb.distribution is None:
+            continue
+        y = math.log(blast.x50_m)
+        sites.append(blast.site)
+        diffs.append(pa.distribution.crps(y) - pb.distribution.crps(y))  # type: ignore[attr-defined]
+    return bootstrap_paired_mean_interval(sites, diffs, n_boot=n_boot, level=level, seed=seed)
+
+
+def bootstrap_interval_score_difference_interval(
+    blasts: Sequence[Blast],
+    predictions_a: Sequence[Prediction],
+    predictions_b: Sequence[Prediction],
+    *,
+    n_boot: int = 2000,
+    level: float = 0.90,
+    seed: int = 0,
+) -> tuple[float, float, float]:
+    """The same for the mean log-scale interval score (alpha 0.1) of the 90 percent intervals, over the
+    blasts both arms answer with an interval: it needs no distribution, so it compares an interval-only
+    arm."""
+    by_a = {p.blast_id: p for p in predictions_a}
+    by_b = {p.blast_id: p for p in predictions_b}
+    sites: list[str] = []
+    diffs: list[float] = []
+    for blast in blasts:
+        pa, pb = by_a.get(blast.blast_id), by_b.get(blast.blast_id)
+        if blast.x50_m is None or pa is None or pb is None:
+            continue
+        if pa.interval_90_m is None or pb.interval_90_m is None:
+            continue
+        y = math.log(blast.x50_m)
+        sa = interval_score_ln(math.log(pa.interval_90_m[0]), math.log(pa.interval_90_m[1]), y)
+        sb = interval_score_ln(math.log(pb.interval_90_m[0]), math.log(pb.interval_90_m[1]), y)
+        sites.append(blast.site)
+        diffs.append(sa - sb)
+    return bootstrap_paired_mean_interval(sites, diffs, n_boot=n_boot, level=level, seed=seed)
 
 
 def worst_rows(

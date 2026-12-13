@@ -36,9 +36,12 @@ from . import criteria
 from .geometry import has_absolute_geometry
 from .metrics import (
     Score,
+    bootstrap_crps_difference_interval,
     bootstrap_difference_interval,
     bootstrap_interval,
+    bootstrap_interval_score_difference_interval,
     distribution_score,
+    interval_score_ln,
     score,
     summarise_draws,
     training_mean,
@@ -116,10 +119,13 @@ KILL_CRITERION_DATA: dict[str, object] = {
 }
 """The criterion as data, for a reader that checks a verdict against it."""
 
-BENCHMARK_SCHEMA = "blastfrag.benchmark/v3.1"
+BENCHMARK_SCHEMA = "blastfrag.benchmark/v3.2"
 """The schema of :meth:`BenchmarkResult.to_document`. Version 3.1 is additive over 3: every field a 3 reader
 reads is present and unchanged, and the new fields (the predictive-distribution scores, the selections per
-fit, the extensions of the proposed methods) are new keys beside them."""
+fit, the extensions of the proposed methods) are new keys beside them. Version 3.2 is additive over 3.1: the
+three shrunk-anchor arms return a predictive distribution, so their protocol rows carry the distribution
+scores, and ``extensions["anchor_predictive"]`` with ``verdict["proposed_methods"]["anchor-predictive"]``
+are new keys."""
 
 PUBLISHED_RANDOM_SPLIT_R2: dict[str, float] = {
     "stacking": 0.943,
@@ -217,13 +223,15 @@ class BenchmarkResult:
         return rows
 
     def to_document(self) -> dict[str, object]:
-        """The whole result as a JSON-safe document, schema ``blastfrag.benchmark/v3.1``.
+        """The whole result as a JSON-safe document, schema ``blastfrag.benchmark/v3.2``.
 
         Every v3 field keeps its place and meaning: ``verdict``, ``provenance``, ``dataset_digest``,
         ``n_repeats`` and ``protocols`` (arm by name, with its score and detail). v3.1 adds ``extensions``
-        and ``verdict["proposed_methods"]``, so a reader written for v3 reads a v3.1 document unchanged.
-        The document is deterministic: its keys are strings and dumping it with sorted keys is byte-stable.
-        """
+        and ``verdict["proposed_methods"]``, so a reader written for v3 reads a v3.1 document unchanged;
+        v3.2 adds ``extensions["anchor_predictive"]``,
+        ``verdict["proposed_methods"]["anchor-predictive"]`` and the distribution scores of the anchor
+        arms, again as new keys. The document is deterministic: its keys are strings and dumping it with
+        sorted keys is byte-stable. """
         return {
             "schema": BENCHMARK_SCHEMA,
             "dataset_digest": self.dataset_digest,
@@ -1153,7 +1161,7 @@ def _imputed_comparison(
             if entry["difference_to_scale_free"] is None and entry["scale_free_score"] is not None:
                 entry["difference_to_scale_free"] = entry["score"] - entry["scale_free_score"]  # type: ignore[operator]
 
-    held = dict(twin_kept or {})
+    held = twin_kept if twin_kept is not None else {}  # shared: a comparator run here is reused by the caller
     splits: list | None = None
 
     def twin_of(arm_name: str) -> tuple[list[Blast], list[Prediction]]:
@@ -1189,6 +1197,221 @@ def _imputed_comparison(
             entry.update({"twin_difference": point, "twin_interval_90": [low, high]})
         except ValueError:
             pass
+    return entry
+
+
+def _predictive_comparator(
+    arms: dict[str, Callable[[], Arm]],
+    kept: dict[str, tuple[list[Blast], list[Prediction]]],
+    *,
+    own: str,
+) -> tuple[str | None, dict[str, dict[str, object]]]:
+    """The comparator of :data:`criteria.PREDICTIVE_KILL`, chosen by its rule, and every candidate considered.
+
+    Among the arms of the run other than ``own``: not a method of this package, tier not control, and
+    ``in_sample_corpus``, ``uses_site_constant`` and ``router_in_sample`` all false, that answered every
+    blast of ``own``'s run with a predictive distribution, the lowest mean CRPS of ln x50 wins; ties keep the
+    first in run order. Returns the name (None when no arm qualifies) and, per arm, ``eligible``,
+    ``mean_crps`` and the ``reason`` it is not eligible.
+    """
+    tested = kept[own][0]
+    candidates: dict[str, dict[str, object]] = {}
+    for arm_name, factory in arms.items():
+        if arm_name == own or arm_name not in kept:
+            continue
+        arm = factory()
+        entry: dict[str, object] = {"eligible": False, "mean_crps": None, "reason": None}
+        candidates[arm_name] = entry
+        if arm_name in METHODS_OF_THIS_PACKAGE:
+            entry["reason"] = "a method of this package"
+            continue
+        if arm.tier == "control" or arm.in_sample_corpus or arm.uses_site_constant or arm.router_in_sample:
+            entry["reason"] = "not fitted on the training rows only, or a control"
+            continue
+        by_arm = {p.blast_id: p for p in kept[arm_name][1]}
+        rows = [by_arm.get(b.blast_id) for b in tested]
+        if any(p is None or p.abstained or p.distribution is None for p in rows):
+            entry["reason"] = "does not answer every blast with a distribution"
+            continue
+        values = [p.distribution.crps(math.log(b.x50_m)) for b, p in zip(tested, rows)]  # type: ignore[union-attr,arg-type]
+        entry.update({"eligible": True, "mean_crps": float(sum(values) / len(values))})
+    best = None
+    for arm_name, entry in candidates.items():
+        if entry["eligible"] and (best is None or entry["mean_crps"] < candidates[best]["mean_crps"]):  # type: ignore[operator]
+            best = arm_name
+    return best, candidates
+
+
+def _mean_crps(blasts: Sequence[Blast], preds: Sequence[Prediction]) -> float | None:
+    values = [
+        p.distribution.crps(math.log(b.x50_m))  # type: ignore[union-attr,arg-type]
+        for b, p in zip(blasts, preds)
+        if not p.abstained and p.distribution is not None and b.x50_m is not None
+    ]
+    return float(sum(values) / len(values)) if values else None
+
+
+def _mean_interval_score(blasts: Sequence[Blast], preds: Sequence[Prediction]) -> float | None:
+    values = [
+        interval_score_ln(math.log(p.interval_90_m[0]), math.log(p.interval_90_m[1]), math.log(b.x50_m))
+        for b, p in zip(blasts, preds)
+        if not p.abstained and p.interval_90_m is not None and b.x50_m is not None
+    ]
+    return float(sum(values) / len(values)) if values else None
+
+
+def _by_k(curve: dict[str, object], k: int) -> dict[str, object]:
+    return next((r["anchor"] for r in curve["by_k"] if r["k"] == k), {})  # type: ignore[index,union-attr]
+
+
+def _predictive_comparison(
+    arms: dict[str, Callable[[], Arm]],
+    kept: dict[str, tuple[list[Blast], list[Prediction]]],
+    *,
+    blasts: Sequence[Blast],
+    n_boot: int,
+    boot_seed: int,
+    draws: int,
+    seed: int,
+    pooled_shot: dict[str, object] | None,
+    twin_kept: dict[str, tuple[list[Blast], list[Prediction]]],
+) -> dict[str, object]:
+    """The censored predictive of the imputed shrunk anchor against the comparator of
+    :data:`criteria.PREDICTIVE_KILL`, with everything the criterion reads (see
+    :func:`criteria.evaluate_predictive`) and what is reported beside it.
+
+    The mean CRPS of ln x50 over all blasts and the difference with its site-resampled interval, in the plain
+    and the twin-excluded run; the coverage and width of the 90 percent intervals at zero blasts (the
+    plain run) and at three revealed blasts (the k-shot curve over all blasts); the CRPS at three
+    revealed blasts on the blasts with resolvable geometry beside the pooled rock factor's from its own
+    k-shot curve; and the interval score against quantile boosting, reported and never deciding.
+    """
+    from .anchored import k_shot_curve
+    from .splits import leave_one_site_out_twin_excluded
+
+    data = criteria.PREDICTIVE_KILL["data"]
+    assert isinstance(data, dict)
+    name = str(data["arm"])
+    tested, a_all = kept[name]
+    comparator, candidates = _predictive_comparator(arms, kept, own=name)
+    by_a = {p.blast_id: p for p in a_all}
+    a_preds = [by_a[b.blast_id] for b in tested]
+    k = int(data["k"])
+    curves = {
+        "geometry": k_shot_curve(blasts, type(arms[name]()), n_draws=draws, seed=seed),
+        "all": k_shot_curve(blasts, type(arms[name]()), n_draws=draws, seed=seed, row_set="all"),
+    }
+    zero = distribution_score(tested, a_preds)
+    three = _by_k(curves["all"], k)
+    pooled_k3 = None
+    if pooled_shot is not None:
+        pooled_k3 = next((r["pooled"]["crps_ln"] for r in pooled_shot["by_k"] if r["k"] == k), None)  # type: ignore[index]
+    entry: dict[str, object] = {
+        "arm": name,
+        "comparator": comparator,
+        "row_set": data["row_set"],
+        "criterion_id": criteria.PREDICTIVE_KILL["id"],
+        "comparator_rule": data["comparator_rule"],
+        "candidates": candidates,
+        "n_blasts_compared": None,
+        "score": _mean_crps(tested, a_preds),
+        "comparator_score": None,
+        "difference": None,
+        "interval_90": None,
+        "twin_n_blasts_compared": None,
+        "twin_score": None,
+        "twin_comparator_score": None,
+        "twin_difference": None,
+        "twin_interval_90": None,
+        "coverage_k0": zero["coverage_90"],
+        "mean_log_width_k0": zero["mean_log_width_90"],
+        "n_scored_k0": zero["n_scored"],
+        "coverage_k3": three.get("coverage_90"),
+        "mean_log_width_k3": three.get("mean_log_width_90"),
+        "crps_k3": three.get("crps_ln"),
+        "k3_geometry_score": _by_k(curves["geometry"], k).get("crps_ln"),
+        "k3_pooled_score": pooled_k3,
+        "interval_score": None,
+        "k_shot": curves,
+        "n_boot": n_boot,
+        "boot_seed": boot_seed,
+    }
+    if comparator is None:
+        return entry
+    level = data["interval_level"]
+    by_b = {p.blast_id: p for p in kept[comparator][1]}
+    b_preds = [by_b[b.blast_id] for b in tested]
+    entry["comparator_score"] = _mean_crps(tested, b_preds)
+    entry["n_blasts_compared"] = sum(
+        1 for pa, pb in zip(a_preds, b_preds) if not pa.abstained and not pb.abstained
+    )
+    if n_boot > 0:
+        try:
+            point, low, high = bootstrap_crps_difference_interval(
+                tested, a_preds, b_preds, n_boot=n_boot, level=level, seed=boot_seed
+            )
+            entry.update({"difference": point, "interval_90": [low, high]})
+        except ValueError:
+            pass
+
+    held = twin_kept
+    for arm_name in (name, comparator):
+        if arm_name not in held:
+            run = _score_grouped(
+                arm_name, arms[arm_name], list(leave_one_site_out_twin_excluded(blasts)),
+                "leave-one-site-out-twin-excluded", n_boot=0, boot_seed=boot_seed,
+            )
+            held[arm_name] = run.detail[_KEPT]
+    t_tested, t_a_all = held[name]
+    t_by_a = {p.blast_id: p for p in t_a_all}
+    t_by_b = {p.blast_id: p for p in held[comparator][1]}
+    t_a = [t_by_a[b.blast_id] for b in t_tested]
+    t_b = [t_by_b[b.blast_id] for b in t_tested]
+    entry.update(
+        {
+            "twin_n_blasts_compared": sum(
+                1 for pa, pb in zip(t_a, t_b) if not pa.abstained and not pb.abstained
+            ),
+            "twin_score": _mean_crps(t_tested, t_a),
+            "twin_comparator_score": _mean_crps(t_tested, t_b),
+        }
+    )
+    if n_boot > 0:
+        try:
+            point, low, high = bootstrap_crps_difference_interval(
+                t_tested, t_a, t_b, n_boot=n_boot, level=level, seed=boot_seed
+            )
+            entry.update({"twin_difference": point, "twin_interval_90": [low, high]})
+        except ValueError:
+            pass
+
+    interval_only = "quantile-boosting"
+    if interval_only in kept:
+        by_q = {p.blast_id: p for p in kept[interval_only][1]}
+        q_preds = [by_q[b.blast_id] for b in tested]
+        both = [(b, pa, pq) for b, pa, pq in zip(tested, a_preds, q_preds)
+                if pa.interval_90_m is not None and pq.interval_90_m is not None]
+        if both:
+            rows, pa_rows, pq_rows = (list(x) for x in zip(*both))
+            block: dict[str, object] = {
+                "comparator": interval_only,
+                "n_blasts_compared": len(rows),
+                "score": _mean_interval_score(rows, pa_rows),
+                "comparator_score": _mean_interval_score(rows, pq_rows),
+                "difference": None,
+                "difference_interval_90": None,
+                "alpha": 0.10,
+                "deciding": False,
+            }
+            if n_boot > 0:
+                try:
+                    point, low, high = bootstrap_interval_score_difference_interval(
+                        tested, a_preds, q_preds, n_boot=n_boot, level=level, seed=boot_seed
+                    )
+                    block.update({"difference": point, "difference_interval_90": [low, high]})
+                except ValueError:
+                    pass
+            entry["interval_score"] = block
     return entry
 
 
@@ -1279,6 +1502,11 @@ def _extensions(
                 arms, kept, n_boot=n_boot, boot_seed=boot_seed, blasts=blasts, twin_kept=twin_kept
             ),
         }
+        out["anchor_predictive"] = _predictive_comparison(
+            arms, kept, blasts=blasts, n_boot=n_boot, boot_seed=boot_seed, draws=draws, seed=seed,
+            pooled_shot=(out.get("pooled_rock_factor") or {}).get("k_shot"),  # type: ignore[union-attr]
+            twin_kept=twin_kept,
+        )
     return out
 
 
@@ -1383,6 +1611,24 @@ def _proposed_verdicts(grouped: ProtocolResult, added: dict[str, object]) -> dic
             evaluated = criteria.evaluate_imputed(row)
             evaluated["statement"] = _imputed_statement(evaluated)
             out["shrunk-anchor-imputed"] = evaluated
+
+    if "shrunk-anchor-imputed" in arms:
+        row = added.get("anchor_predictive")
+        if row is None or row.get("interval_90") is None or row.get("twin_interval_90") is None:  # type: ignore[union-attr]
+            out["anchor-predictive"] = {
+                "criterion_id": criteria.PREDICTIVE_KILL["id"],
+                "criterion_digest": criteria.digest(criteria.PREDICTIVE_KILL),
+                "arm": "shrunk-anchor-imputed",
+                "verdict": "not evaluated",
+                "reason": (
+                    "the extensions were not run" if row is None else
+                    "no arm qualified as the comparator, or a difference interval could not be scored"
+                ),
+            }
+        else:
+            evaluated = criteria.evaluate_predictive(row)  # type: ignore[arg-type]
+            evaluated["statement"] = _predictive_statement(evaluated)
+            out["anchor-predictive"] = evaluated
 
     calibrated = criteria.CALIBRATION_KILL["data"]["arm"]  # type: ignore[index]
     if calibrated in arms:
@@ -1515,6 +1761,34 @@ def _imputed_statement(v: dict) -> str:
             f"The {n} blasts without absolute geometry take the imputed diameter, and {capped} of them are "
             f"answered by the cap at the in-situ block size{tail}."
         )
+    return " ".join(parts)
+
+
+def _predictive_statement(v: dict) -> str:
+    low, high = v["interval_90"]
+    twin = v["twin_interval_90"]
+    c = v["clauses"]
+
+    def at(value: float | None) -> str:
+        return "not scored" if value is None else f"{value:.3f}"
+
+    parts = [
+        f"The censored predictive of the shrunk anchor with an imputed hole diameter is {v['verdict']} by "
+        f"its criterion, declared after the exploration that found it. Over all {v['n_blasts_compared']} "
+        f"blasts its mean continuous ranked probability score of ln x50 is {v['score']:.3f} against "
+        f"{v['comparator_score']:.3f} for {v['comparator']}, the arm with the lowest such score among those "
+        f"that answer every blast with a distribution and are not methods of this package: a difference of "
+        f"{v['difference']:.3f} (90 percent site-resampled interval {low:.3f} to {high:.3f}; needed "
+        f"{c['crps_margin_and_interval_both_runs']['floor']:.2f} lower and an interval below zero). In the "
+        f"twin-excluded run the difference is {v['twin_difference']:.3f} (interval {twin[0]:.3f} to "
+        f"{twin[1]:.3f}).",
+        f"Its 90 percent intervals cover {at(v['coverage_k0'])} of the blasts at zero revealed blasts and "
+        f"{at(v['coverage_k3'])} at three (needed {c['coverage_floor_k0_and_k3']['floor']:.2f} at both).",
+        f"On the blasts with resolvable geometry at three revealed blasts its score is "
+        f"{at(v['k3_geometry_score'])} against {at(v['k3_pooled_score'])} for the pooled rock factor under "
+        f"the same draws (needed "
+        f"{c['below_pooled_at_k3']['floor']:.2f} lower).",
+    ]
     return " ".join(parts)
 
 

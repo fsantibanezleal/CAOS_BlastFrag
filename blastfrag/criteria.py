@@ -26,12 +26,14 @@ __all__ = [
     "RESIDUAL_KILL",
     "ANCHOR_KILL",
     "SCALE_FREE_KILL",
+    "IMPUTED_KILL",
     "CALIBRATION_KILL",
     "digest",
     "evaluate_anchor",
     "evaluate_calibration",
     "evaluate_pooled",
     "evaluate_residual",
+    "evaluate_imputed",
     "evaluate_scale_free",
     "TIE_FINDING",
 ]
@@ -137,6 +139,43 @@ SCALE_FREE_KILL: dict[str, object] = {
         "interval_level": 0.90,
         "interval": "site-resampled bootstrap of the score difference on the blasts both arms answered",
         "no_geometry_rows": "blasts without absolute geometry",
+        "float_tolerance": 1e-12,
+        "verdicts": ["supported", "partial", "refuted", "not evaluated"],
+        "declared_after_exploration": True,
+    },
+}
+
+
+IMPUTED_KILL: dict[str, object] = {
+    "id": "shrunk-anchor-imputed",
+    "text": (
+        "The shrunk anchor with an imputed diameter was found on 2026-12-13 by a second exploration of "
+        "site-level structures on this corpus, after the scale-free anchor, and this criterion was written "
+        "after that exploration. Under leave-one-site-out over all blasts, it is supported if (1) its score "
+        "(variance explained about the identity line, metres) exceeds by at least 0.05 the score of the "
+        "comparator, the best-scoring arm that answers every blast among the arms fitted on the training "
+        "rows only that are not methods of this package, (2) the site-resampled 90 percent interval of that "
+        "difference lies above zero both in the plain run and in the twin-excluded run, and (3) its score is "
+        "not below that of the scale-free anchor. It is partial if (1) holds and one of (2) and (3) fails, "
+        "and refuted otherwise."
+    ),
+    "data": {
+        "row_set": "all",
+        "comparator_rule": (
+            "the highest r2_identity under leave-one-site-out among arms that answered every blast, whose "
+            "tier is not control and whose in_sample_corpus, uses_site_constant and router_in_sample are all "
+            "false, excluding the arm itself and the methods of this package; ties keep the first in run "
+            "order"
+        ),
+        "methods_of_this_package": [
+            "pooled-rock-factor", "site-centred-residual", "shrunk-anchor", "shrunk-anchor-transfer",
+            "scale-free-anchor", "shrunk-anchor-imputed",
+        ],
+        "reference_arm": "scale-free-anchor",
+        "runs": ["plain", "twin-excluded"],
+        "score_margin": 0.05,
+        "interval_level": 0.90,
+        "interval": "site-resampled bootstrap of the score difference on the blasts both arms answered",
         "float_tolerance": 1e-12,
         "verdicts": ["supported", "partial", "refuted", "not evaluated"],
         "declared_after_exploration": True,
@@ -370,6 +409,70 @@ def evaluate_scale_free(row: Mapping[str, object]) -> dict[str, object]:
                 "comparator_value": comparator_mae,
                 "n_blasts": n_no_geometry,
                 "passes": geometry_free,
+            },
+        },
+        "verdict": verdict,
+    }
+
+
+def evaluate_imputed(row: Mapping[str, object]) -> dict[str, object]:
+    """Apply :data:`IMPUTED_KILL` to the comparison row of the shrunk anchor with an imputed diameter.
+
+    ``row`` carries ``arm``, ``comparator``, ``score``, ``comparator_score``, ``difference``,
+    ``interval_90`` (low, high) of the plain run, ``twin_difference``, ``twin_interval_90`` of the
+    twin-excluded run (None where it could not be scored), ``scale_free_score`` (None where the scale-free
+    anchor did not run), ``n_blasts_compared`` and ``candidates``. Clause 3 is "not evaluated" without the
+    scale-free anchor, and the verdict is then at most partial.
+    """
+    d = IMPUTED_KILL["data"]
+    assert isinstance(d, dict)
+    tol = d["float_tolerance"]
+    point = float(row["difference"])  # type: ignore[arg-type]
+    low, high = (float(x) for x in row["interval_90"])  # type: ignore[union-attr]
+    twin = row.get("twin_interval_90")
+    twin_low = None if twin is None else float(twin[0])  # type: ignore[index]
+    margin = point >= d["score_margin"] - tol
+    interval_both = low > 0.0 and twin_low is not None and twin_low > 0.0
+    reference = row.get("scale_free_score")
+    score = float(row["score"])  # type: ignore[arg-type]
+    if reference is None:
+        not_below: bool | str = "not evaluated"
+        gap = None
+    else:
+        gap = score - float(reference)  # type: ignore[arg-type]
+        not_below = gap >= -tol
+    failed = (0 if interval_both else 1) + (1 if not_below is False else 0)
+    if not margin or failed == 2:
+        verdict = "refuted"
+    elif failed == 0 and not_below is True:
+        verdict = "supported"
+    else:
+        verdict = "partial"
+    return {
+        "criterion_id": IMPUTED_KILL["id"],
+        "criterion_digest": digest(IMPUTED_KILL),
+        "arm": row["arm"],
+        "comparator": row["comparator"],
+        "n_blasts_compared": row.get("n_blasts_compared"),
+        "score": score,
+        "comparator_score": row["comparator_score"],
+        "difference": point,
+        "interval_90": [low, high],
+        "twin_difference": row.get("twin_difference"),
+        "twin_interval_90": None if twin is None else [float(x) for x in twin],  # type: ignore[union-attr]
+        "scale_free_score": reference,
+        "difference_to_scale_free": gap,
+        "candidates": row.get("candidates"),
+        "n_no_geometry": row.get("n_no_geometry"),
+        "n_no_geometry_capped": row.get("n_no_geometry_capped"),
+        "no_geometry_mae_log": row.get("no_geometry_mae_log"),
+        "clauses": {
+            "score_margin": {"floor": d["score_margin"], "value": point, "passes": margin},
+            "interval_above_zero_both_runs": {
+                "low": low, "twin_low": twin_low, "passes": interval_both,
+            },
+            "not_below_scale_free": {
+                "value": gap, "scale_free_score": reference, "passes": not_below,
             },
         },
         "verdict": verdict,

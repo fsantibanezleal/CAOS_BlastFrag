@@ -133,7 +133,7 @@ def test_in_sample_arms_are_reported_apart_from_the_arms_that_transfer(result):
     assert set(positive) == {
         "kuznetsov", "kuznetsov-transfer", "kuznetsov-capped",
         "quantile-boosting", "pooled-rock-factor", "site-centred-residual",
-        "shrunk-anchor", "shrunk-anchor-transfer", "scale-free-anchor",
+        "shrunk-anchor", "shrunk-anchor-transfer", "scale-free-anchor", "shrunk-anchor-imputed",
     }
     assert result.provenance["group-discriminant"]["in_sample_corpus"] is True
     assert result.provenance["refitted-regression"]["router_in_sample"] is True

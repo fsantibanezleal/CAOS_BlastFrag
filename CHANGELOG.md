@@ -29,6 +29,24 @@ All notable changes to this project. Format follows Keep a Changelog; newest on 
 - Portable form `kind: "scale-free-anchor"` in `export_arm`, read by `predict_portable(..., site_mean=[mean scale-free
   term, mean ln E, mean ln XB, mean ln H/B])`; it reproduces the fitted arm on every site batch of the corpus to a
   relative 1e-12.
+- `shrunk-anchor-imputed` (`ShrunkAnchorImputed` in `blastfrag/anchored.py`): `shrunk-anchor-transfer` with the missing
+  hole diameter of a blast without absolute geometry imputed. Since x50 scales as B^(1/2), `ln k1 = scale_free_term +
+  0.5 ln D` and a record without a diameter lacks one number per site; it is replaced by the mean over the training
+  sites that publish a diameter, each site weighing one (`imputed_half_ln_d`, `imputed_diameter_mm` and
+  `n_diameter_sites` in the fit summary). On a blast with geometry every prediction is `shrunk-anchor-transfer`'s.
+  Leave-one-site-out variance explained over all 97 blasts: 0.420 (twin excluded 0.370), against 0.049 for
+  `quantile-boosting`; Miami mean absolute log error 0.161, all six answers equal to the in-situ block size (the cap
+  binds). Registered after `scale-free-anchor`, in `TWIN_ARMS`, exported from the package; `METHODS_OF_THIS_PACKAGE`
+  names the arms the comparator rule never picks. Because it answers every blast and is not a method excluded by the
+  scale-free rule, it is now the comparator of `scale-free-anchor` in a run that holds both. Tests:
+  `tests/test_imputed.py`.
+- `criteria.IMPUTED_KILL` and `criteria.evaluate_imputed`: pinned by digest (`3dd3d63a8a22`), declared after the second
+  exploration. Supported if the score beats the best comparator that answers every blast and is not a method of this
+  package by 0.05, the site-resampled 90 percent interval of the difference lies above zero in the plain and the
+  twin-excluded run, and the score is not below the scale-free anchor's.
+- Benchmark: `extensions["shrunk_anchor_imputed"]` and `verdict["proposed_methods"]["shrunk-anchor-imputed"]`
+  (schema stays `blastfrag.benchmark/v3.1`, additive). Portable form: field `imputed_half_ln_d` of kind
+  `shrunk-anchor` (null for the two existing arms, whose documents are otherwise unchanged).
 - `docs/methods/14_scale-free-anchor.md` and the README section of the method.
 
 ### Limits

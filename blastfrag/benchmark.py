@@ -830,6 +830,17 @@ PROPOSED_ARMS: tuple[str, ...] = (
 never
 by the criterion on the published learned predictors, whose arm set stays the published one."""
 
+METHODS_OF_THIS_PACKAGE: tuple[str, ...] = (
+    "pooled-rock-factor",
+    "site-centred-residual",
+    "shrunk-anchor",
+    "shrunk-anchor-transfer",
+    "scale-free-anchor",
+    "shrunk-anchor-imputed",
+)
+"""The arms whose verdicts the benchmark writes under ``verdict["proposed_methods"]`` and their calibration
+forms. The comparator rule of :data:`criteria.IMPUTED_KILL` never picks one of them."""
+
 TWIN_ARMS: tuple[str, ...] = (
     "kuznetsov-transfer",
     "pooled-rock-factor",
@@ -837,6 +848,7 @@ TWIN_ARMS: tuple[str, ...] = (
     "shrunk-anchor",
     "shrunk-anchor-transfer",
     "scale-free-anchor",
+    "shrunk-anchor-imputed",
 )
 """The arms re-scored with the twin of each held-out site removed from training."""
 
@@ -1027,6 +1039,159 @@ def _scale_free_comparison(
     return entry
 
 
+def _imputed_comparison(
+    arms: dict[str, Callable[[], Arm]],
+    kept: dict[str, tuple[list[Blast], list[Prediction]]],
+    *,
+    n_boot: int,
+    boot_seed: int,
+    blasts: Sequence[Blast],
+    twin_kept: dict[str, tuple[list[Blast], list[Prediction]]] | None = None,
+) -> dict[str, object] | None:
+    """The shrunk anchor with an imputed diameter against the best arm that answers every blast.
+
+    The comparator follows ``comparator_rule`` of :data:`criteria.IMPUTED_KILL`: among the arms that answered
+    every blast, whose tier is not control and whose ``in_sample_corpus``, ``uses_site_constant`` and
+    ``router_in_sample`` are all false, excluding the arm itself and :data:`METHODS_OF_THIS_PACKAGE`, the
+    highest ``r2_identity``; ties keep the first in run order. The same difference is taken in the
+    twin-excluded run: both arms' leave-one-site-out predictions with the twin of each held-out site removed
+    from training, taken from ``twin_kept`` where the twin extension already ran the arm and run here
+    (``blasts`` is the corpus) where it did not, which is the case of a comparator outside :data:`TWIN_ARMS`.
+    The score against the scale-free anchor is taken on the blasts both answered and is None when that arm
+    did not run or did not answer every blast the arm and its comparator answered. Returns None when the arm
+    did not run or no candidate answered every blast.
+    """
+    from .splits import leave_one_site_out_twin_excluded
+
+    data = criteria.IMPUTED_KILL["data"]
+    assert isinstance(data, dict)
+    name = "shrunk-anchor-imputed"
+    if name not in kept:
+        return None
+    tested, a_all = kept[name]
+    by_a = {p.blast_id: p for p in a_all}
+    candidates: dict[str, float] = {}
+    for arm_name, factory in arms.items():
+        if arm_name == name or arm_name in METHODS_OF_THIS_PACKAGE or arm_name not in kept:
+            continue
+        arm = factory()
+        if arm.tier == "control" or arm.in_sample_corpus or arm.uses_site_constant or arm.router_in_sample:
+            continue
+        by_arm = {p.blast_id: p for p in kept[arm_name][1]}
+        if any(by_arm[b.blast_id].abstained for b in tested):
+            continue
+        value = score(tested, [by_arm[b.blast_id] for b in tested]).r2_identity
+        if value is not None:
+            candidates[arm_name] = value
+    if not candidates:
+        return None
+    best = None
+    for arm_name, value in candidates.items():
+        if best is None or value > candidates[best]:
+            best = arm_name
+    assert best is not None
+    by_b = {p.blast_id: p for p in kept[best][1]}
+    a_preds = [by_a[b.blast_id] for b in tested]
+    b_preds = [by_b[b.blast_id] for b in tested]
+    common = [b for b, pa, pb in zip(tested, a_preds, b_preds) if not pa.abstained and not pb.abstained]
+    no_geometry = [b for b in common if not has_absolute_geometry(b) and b.x50_m is not None]
+    entry: dict[str, object] = {
+        "arm": name,
+        "comparator": best,
+        "row_set": data["row_set"],
+        "candidates": candidates,
+        "n_blasts_compared": len(common),
+        "score": score(common, a_preds).r2_identity,
+        "comparator_score": score(common, b_preds).r2_identity,
+        "difference": None,
+        "interval_90": None,
+        "n_no_geometry": len(no_geometry),
+        "n_no_geometry_capped": sum(1 for b in no_geometry if (by_a[b.blast_id].detail or {}).get("capped")),
+        "no_geometry_mae_log": (
+            float(
+                sum(abs(math.log(by_a[b.blast_id].x50_m / b.x50_m)) for b in no_geometry) / len(no_geometry)
+            )
+            if no_geometry
+            else None
+        ),
+        "twin_n_blasts_compared": None,
+        "twin_score": None,
+        "twin_comparator_score": None,
+        "twin_difference": None,
+        "twin_interval_90": None,
+        "scale_free_score": None,
+        "difference_to_scale_free": None,
+        "difference_to_scale_free_interval_90": None,
+        "n_boot": n_boot,
+        "boot_seed": boot_seed,
+    }
+    level = data["interval_level"]
+    if n_boot > 0 and len(common) >= 2:
+        try:
+            point, low, high = bootstrap_difference_interval(
+                tested, a_preds, b_preds, n_boot=n_boot, level=level, seed=boot_seed
+            )
+            entry.update({"difference": point, "interval_90": [low, high]})
+        except ValueError:
+            pass
+
+    reference = data["reference_arm"]
+    if reference in kept:
+        by_ref = {p.blast_id: p for p in kept[reference][1]}
+        ref_preds = [by_ref[b.blast_id] for b in tested]
+        if not any(by_ref[b.blast_id].abstained for b in common):
+            entry["scale_free_score"] = score(common, ref_preds).r2_identity
+            if n_boot > 0 and len(common) >= 2:
+                try:
+                    point, low, high = bootstrap_difference_interval(
+                        tested, a_preds, ref_preds, n_boot=n_boot, level=level, seed=boot_seed
+                    )
+                    entry["difference_to_scale_free"] = point
+                    entry["difference_to_scale_free_interval_90"] = [low, high]
+                except ValueError:
+                    pass
+            if entry["difference_to_scale_free"] is None and entry["scale_free_score"] is not None:
+                entry["difference_to_scale_free"] = entry["score"] - entry["scale_free_score"]  # type: ignore[operator]
+
+    held = dict(twin_kept or {})
+    splits: list | None = None
+
+    def twin_of(arm_name: str) -> tuple[list[Blast], list[Prediction]]:
+        nonlocal splits
+        if arm_name not in held:
+            if splits is None:
+                splits = list(leave_one_site_out_twin_excluded(blasts))
+            run = _score_grouped(
+                arm_name, arms[arm_name], splits, "leave-one-site-out-twin-excluded",
+                n_boot=0, boot_seed=boot_seed,
+            )
+            held[arm_name] = run.detail[_KEPT]
+        return held[arm_name]
+
+    t_tested, t_a_all = twin_of(name)
+    t_by_a = {p.blast_id: p for p in t_a_all}
+    t_by_b = {p.blast_id: p for p in twin_of(best)[1]}
+    t_a = [t_by_a[b.blast_id] for b in t_tested]
+    t_b = [t_by_b[b.blast_id] for b in t_tested]
+    t_common = [b for b, pa, pb in zip(t_tested, t_a, t_b) if not pa.abstained and not pb.abstained]
+    entry.update(
+        {
+            "twin_n_blasts_compared": len(t_common),
+            "twin_score": score(t_common, t_a).r2_identity,
+            "twin_comparator_score": score(t_common, t_b).r2_identity,
+        }
+    )
+    if n_boot > 0 and len(t_common) >= 2:
+        try:
+            point, low, high = bootstrap_difference_interval(
+                t_tested, t_a, t_b, n_boot=n_boot, level=level, seed=boot_seed
+            )
+            entry.update({"twin_difference": point, "twin_interval_90": [low, high]})
+        except ValueError:
+            pass
+    return entry
+
+
 def _extensions(
     blasts: Sequence[Blast],
     arms: dict[str, Callable[[], Arm]],
@@ -1084,6 +1249,7 @@ def _extensions(
             "comparison": _scale_free_comparison(arms, kept, n_boot=n_boot, boot_seed=boot_seed),
         }
 
+    twin_kept: dict[str, tuple[list[Blast], list[Prediction]]] = {}
     twin_names = [name for name in TWIN_ARMS if name in arms]
     if twin_names and grouped is not None:
         splits = list(leave_one_site_out_twin_excluded(blasts))
@@ -1098,12 +1264,21 @@ def _extensions(
                 n_boot=n_boot,
                 boot_seed=boot_seed,
             )
+            twin_kept[name] = run.detail[_KEPT]
             twin["arms"][name] = {  # type: ignore[index]
                 **_plain(run.detail),
                 "per_site": run.detail["per_site"],
                 "plain_supports": plain[name].detail["supports"] if name in plain else None,
             }
         out["twin_excluded"] = twin
+
+    if "shrunk-anchor-imputed" in arms:
+        out["shrunk_anchor_imputed"] = {
+            "full_corpus_fit": arms["shrunk-anchor-imputed"]().fit(blasts).fit_summary(),
+            "comparison": _imputed_comparison(
+                arms, kept, n_boot=n_boot, boot_seed=boot_seed, blasts=blasts, twin_kept=twin_kept
+            ),
+        }
     return out
 
 
@@ -1189,6 +1364,25 @@ def _proposed_verdicts(grouped: ProtocolResult, added: dict[str, object]) -> dic
             evaluated = criteria.evaluate_scale_free(row)
             evaluated["statement"] = _scale_free_statement(evaluated)
             out["scale-free-anchor"] = evaluated
+
+    if "shrunk-anchor-imputed" in arms:
+        row = (added.get("shrunk_anchor_imputed") or {}).get("comparison")  # type: ignore[union-attr]
+        if row is None or row.get("interval_90") is None:
+            out["shrunk-anchor-imputed"] = {
+                "criterion_id": criteria.IMPUTED_KILL["id"],
+                "criterion_digest": criteria.digest(criteria.IMPUTED_KILL),
+                "arm": "shrunk-anchor-imputed",
+                "verdict": "not evaluated",
+                "reason": (
+                    "the extensions were not run, or no arm answered every blast"
+                    if row is None
+                    else "the comparison could not be scored"
+                ),
+            }
+        else:
+            evaluated = criteria.evaluate_imputed(row)
+            evaluated["statement"] = _imputed_statement(evaluated)
+            out["shrunk-anchor-imputed"] = evaluated
 
     calibrated = criteria.CALIBRATION_KILL["data"]["arm"]  # type: ignore[index]
     if calibrated in arms:
@@ -1281,6 +1475,47 @@ def _scale_free_statement(v: dict) -> str:
         f"absolute log error is {mae(v['no_geometry_mae_log'])} against "
         f"{mae(v['comparator_no_geometry_mae_log'])} for {v['comparator']} (needed lower)."
     )
+
+
+def _imputed_statement(v: dict) -> str:
+    low, high = v["interval_90"]
+    twin = v.get("twin_interval_90")
+    sf = v.get("scale_free_score")
+    n = v.get("n_no_geometry") or 0
+    capped = v.get("n_no_geometry_capped") or 0
+    parts = [
+        f"The shrunk Kuznetsov anchor with an imputed hole diameter is {v['verdict']} by its criterion, "
+        f"declared after the exploration that found it. Over all {v['n_blasts_compared']} blasts it scores "
+        f"{v['score']:.3f} against {v['comparator_score']:.3f} for {v['comparator']}, the best arm that "
+        f"answers every blast and is not a method of this package, a difference of {v['difference']:.3f} "
+        f"(90 percent site-resampled interval {low:.3f} to {high:.3f}; needed 0.05 and an interval "
+        "above zero)."
+    ]
+    if twin is None:
+        parts.append("The twin-excluded run could not be scored.")
+    else:
+        parts.append(
+            f"In the twin-excluded run, with the twin of each held-out site removed from training, the "
+            f"difference is {v['twin_difference']:.3f} (interval {twin[0]:.3f} to {twin[1]:.3f}; needed "
+            "above zero)."
+        )
+    if sf is None:
+        parts.append("The scale-free anchor did not answer the same blasts, so that clause is not evaluated.")
+    else:
+        parts.append(
+            f"The scale-free anchor scores {sf:.3f} on the same blasts; this arm needs a score not below it."
+        )
+    if n:
+        tail = (
+            ", so for them the prediction is the in-situ block size and not a fitted level"
+            if capped == n
+            else ""
+        )
+        parts.append(
+            f"The {n} blasts without absolute geometry take the imputed diameter, and {capped} of them are "
+            f"answered by the cap at the in-situ block size{tail}."
+        )
+    return " ".join(parts)
 
 
 def _calibration_statement(v: dict) -> str:
@@ -1489,7 +1724,7 @@ def default_arms(*, include_learned: bool = True) -> dict[str, Callable[[], Arm]
     in-situ cap does change the mean size where the classical prediction exceeds the block, so its arm
     on the classical equation is benchmarked, as a declared choice rather than a published relation.
     """
-    from .anchored import ShrunkAnchor, ShrunkAnchorTransfer
+    from .anchored import ShrunkAnchor, ShrunkAnchorImputed, ShrunkAnchorTransfer
     from .models import (
         GroupDiscriminant,
         InSituCap,
@@ -1544,4 +1779,5 @@ def default_arms(*, include_learned: bool = True) -> dict[str, Callable[[], Arm]
     arms["shrunk-anchor"] = ShrunkAnchor
     arms["shrunk-anchor-transfer"] = ShrunkAnchorTransfer
     arms["scale-free-anchor"] = ScaleFreeAnchor
+    arms["shrunk-anchor-imputed"] = ShrunkAnchorImputed
     return arms

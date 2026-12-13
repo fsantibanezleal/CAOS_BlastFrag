@@ -144,12 +144,13 @@ def export_arm(arm: Arm, *, engine_version: str | None = None) -> dict[str, obje
     Supported: the published network, both support-vector variants, the random forest, gradient
     boosting, the stacking ensemble, the refitted power law, the transfer form of the Kuznetsov
     equation, the partially pooled rock factor, the site-centred residual learner, the Gaussian process
-    the quantile boosting, both shrunk Kuznetsov anchors and the scale-free anchor. Raises
+    the quantile boosting, the three shrunk Kuznetsov anchors (published factor, transfer and imputed
+    diameter) and the scale-free anchor. Raises
     :class:`PortableError` for anything else or for an arm that was never
     fitted.
     """
     from . import __version__
-    from .anchored import ShrunkAnchor
+    from .anchored import ShrunkAnchor, ShrunkAnchorImputed
     from .learned import (
         GaussianProcess,
         GradientBoosting,
@@ -335,7 +336,17 @@ def export_arm(arm: Arm, *, engine_version: str | None = None) -> dict[str, obje
                 "ln x50 = (1 - w) (site level + gamma . (ln inputs - their site means)) + w grand mean, "
                 "x50 = min(exp(ln x50), XB_m); the site level is ln A plus the site mean of ln k1"
             ),
+            "imputed_half_ln_d": None,
         }
+        if isinstance(arm, ShrunkAnchorImputed):
+            doc["imputed_half_ln_d"] = float(arm.half_ln_d)  # type: ignore[arg-type]
+            doc["site_mean"] = (
+                str(doc["site_mean"])
+                + "; ln k1 of a blast of a site that publishes no hole diameter is the scale-free term "
+                "(ln of the Kuznetsov size at a rock factor of one and a hole diameter of one metre) plus "
+                "imputed_half_ln_d, which is half the mean log hole diameter in metres of the training sites "
+                "that publish one"
+            )
         if arm.transfer:
             intercept, slope = arm._line  # type: ignore[misc]
             doc["rock_factor"] = {
@@ -613,6 +624,8 @@ def predict_portable(
     over the planned blasts of the site, in the order of its ``inputs``; without it the reader declines.
     A ``shrunk-anchor`` document returns the size itself and needs ``site_mean`` (the site means of ln k1,
     ln XB_m and ln H_over_B, as its ``site_mean`` field says); the published-factor form also needs ``site``.
+    A document with ``imputed_half_ln_d`` set (the imputed-diameter arm) takes, for a blast of a site without
+    a published hole diameter, ``scale_free_term + imputed_half_ln_d`` as that blast's ln k1 in the mean.
     A ``scale-free-anchor`` document returns the size itself and needs ``site_mean`` of length four (the
     scale-free term, ln E_GPa, ln XB_m and ln H_over_B), and no site name.
     """
@@ -642,9 +655,15 @@ def predict_portable(
 
     if kind == "shrunk-anchor":
         if site_mean is None or len(site_mean) != 3:
-            return None, (
+            reason = (
                 "the shrunk anchor needs site_mean, the site means of ln k1, ln XB and ln H/B of its blasts"
             )
+            if document.get("imputed_half_ln_d") is not None:
+                reason += (
+                    "; ln k1 of a blast without a published hole diameter is its scale-free term plus "
+                    "imputed_half_ln_d"
+                )
+            return None, reason
         by_name = dict(zip(FEATURES, x))
         if document["transfer"]:
             rf = document["rock_factor"]

@@ -44,10 +44,11 @@ def test_the_new_arms_are_in_the_default_ladder_after_every_earlier_arm():
     names = list(default_arms())
     for arm in NEW_ARMS:
         assert arm in names
-    assert names[-4:] == [
+    assert names[-5:] == [
         "site-centred-residual", "shrunk-anchor", "shrunk-anchor-transfer", "scale-free-anchor",
+        "shrunk-anchor-imputed",
     ]
-    assert names[-5] == "pooled-rock-factor"
+    assert names[-6] == "pooled-rock-factor"
     assert names.index("stacking") < names.index("gaussian-process") < names.index("quantile-boosting")
 
 
@@ -146,6 +147,7 @@ def test_the_extensions_carry_the_curve_the_sweep_the_check_and_the_twin_run(res
         "shrunk-anchor",
         "shrunk-anchor-transfer",
         "scale-free-anchor",
+        "shrunk-anchor-imputed",
     }
     assert twin["twins"] == TWIN_SITES
 

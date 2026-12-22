@@ -129,6 +129,16 @@ one fit at width 15 took more than six minutes against 1.9 s on one thread (2026
 default benchmark took 1,506 s of processor time on one thread (25 minutes; 2026-12-06) and, with every arm of
 0.8.0 and its extensions, 1,782 s (30 minutes; 2026-12-13); the width sweep about two.
 
+## Two published models for sieved blasts (0.9.0)
+
+**`fan-energy-2023`** ([method](docs/methods/17_fan-energy-model.md)) and **`xp-frag-2017`**
+([method](docs/methods/18_xp-frag-model.md)) are the two models Sanchidrian and Ouchterlony fitted on sieved full-scale
+blasts (186 and 169 of them), with their printed parameters, not refitted. They need inputs the 97-blast corpus does not
+print (P-wave velocity, in-row delay, joint spacing and orientation, compressive strength, explosive energy, absolute
+geometry), carried in `Blast.meta`; without them they abstain and name what is missing, so they are not in the default
+benchmark. They return x50 and the whole size curve from one formula per percentage passing, with no assumed
+distribution shape.
+
 ## The censored predictive of the shrunk anchor (0.8.0)
 
 The three shrunk-anchor arms now return a predictive distribution of ln x50 beside their point, at zero and at k

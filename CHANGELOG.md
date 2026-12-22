@@ -2,6 +2,31 @@
 
 All notable changes to this project. Format follows Keep a Changelog; newest on top.
 
+## [0.10.000] - 2026-12-22
+
+The 32 blasts of five external sites whose fragment size was counted by sieving (whole or in part, or sieving of the
+fines combined with image analysis above 120 mm) ship as package data, and one function reports the two published
+sieve-fitted models on the corpus and on those sites. No arm, default set or benchmark artifact changes.
+
+### Added
+
+- `blastfrag/data/fines_counted_sites.csv` and `load_fines_counted_sites()`: Barap (7 blasts), Vandle (4) and Langasen
+  (4) from Ouchterlony, Sanchidrian and Moser 2017 (doi:10.1007/s00603-016-1094-x), El Aljibe 2018 (6) from Segarra et
+  al. 2018 (doi:10.1007/s00603-018-1470-9) and El Aljibe 2022 (11) from Sanchidrian et al. 2022
+  (doi:10.1007/s00603-022-02856-1), each CC BY 4.0, with the per-site rock, delay and energy values of Sanchidrian and
+  Ouchterlony 2017 (Tables 3 and 4) and 2023 (Table 2). A value the source does not print stays blank and the arms
+  abstain; every derived value names its rule (`meta["derived"]`); the file is pinned by `FINES_COUNTED_DIGEST`, checked
+  on load. Each blast carries `meta["in_fit"]`: the 2023 fan model was fitted on all five sites, xP-frag on the three
+  Swedish ones and not on El Aljibe. Zhenjiang (Wang and Zhu 2020) is not shipped: its source prints no licence.
+- `sieved_report()` (`blastfrag/sieved.py`, schema `blastfrag.sieved/v1`): for the fan model (par-12, par-13, par-14)
+  and xP-frag, the coverage of the 97-blast corpus (none: it prints none of their extra inputs) and the per-site and
+  per-blast log errors on the five sites with the in-fit flags; the corpus-mean null on the same sites; and fixtures
+  (inputs, x50, curve) for a port to check itself against. On El Aljibe 2018 and 2022 the fan model, in fit, has a mean
+  absolute log error of 0.177 and 0.293 (par-12) and xP-frag, out of fit, 0.118 and 0.432; xP-frag answers Vandle in fit
+  (0.259); both abstain on Barap and Langasen, whose per-blast delay or energy is not printed. Method page
+  `docs/methods/19_fines-counted-sites.md`.
+- Exports: `load_fines_counted_sites`, `FINES_COUNTED_DIGEST`, `sieved_report`.
+
 ## [0.09.000] - 2026-12-22
 
 Two published models fitted on sieved full-scale blasts join the ladder as arms that answer only where their inputs are

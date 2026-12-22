@@ -101,6 +101,7 @@ a null model that predicts the training mean runs beside every other arm.
 | training corpus | 97 | Hudaverdi, Kulatilake and Kuzu 2010, `doi:10.1002/nag.957`, Tables I and II |
 | published hold-out | 14 | the union of the 2010 Table VIII and the 2012 Tables 4 and 5, `doi:10.1007/s10706-012-9496-3` |
 | field hold-out | 5 | Sui, Zhou, Zhao, Yang and Zou 2025, `doi:10.3390/app15031254`, CC BY 4.0 |
+| fines-counted external sites | 32 | five sites of Ouchterlony, Sanchidrian and Moser 2017, Segarra et al. 2018 and Sanchidrian et al. 2022, CC BY 4.0 (`load_fines_counted_sites()`, [method](docs/methods/19_fines-counted-sites.md)) |
 
 Numeric values are experimental facts reused with citation. The source PDFs are not redistributed.
 
@@ -128,6 +129,13 @@ network's matrices are tiny, and on a loaded machine a multi-threaded BLAS spend
 one fit at width 15 took more than six minutes against 1.9 s on one thread (2026-10-05). With the four arms of 0.5.0 and their extensions the
 default benchmark took 1,506 s of processor time on one thread (25 minutes; 2026-12-06) and, with every arm of
 0.8.0 and its extensions, 1,782 s (30 minutes; 2026-12-13); the width sweep about two.
+
+## Fines-counted external sites (0.10.0)
+
+`bf.load_fines_counted_sites()` returns 32 blasts of five quarries whose fragment size was counted (sieving, or sieving
+of the fines combined with image analysis above 120 mm), with the inputs the two published sieve-fitted models read and a
+flag for whether each model was fitted on that site. `bf.sieved_report()` scores both models and the corpus-mean null on
+them and reports their coverage of the corpus (none). See [the method page](docs/methods/19_fines-counted-sites.md).
 
 ## Two published models for sieved blasts (0.9.0)
 

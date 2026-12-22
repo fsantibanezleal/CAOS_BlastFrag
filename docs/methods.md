@@ -34,6 +34,9 @@ the model fails, and records anything the source did not print.
 16. [The censored predictive of the shrunk anchor](methods/16_anchor-predictive.md), a method of this package: a
     Student-t of real degrees of freedom on the anchor's own variance components, censored at the in-situ block,
     centred on each point; the first predictive distribution of the package for a mine it has never seen.
+17. [The fragment size-energy fan model](methods/17_fan-energy-model.md), a published model of Sanchidrian and Ouchterlony
+    2023 (three variants, parameters as printed): the size at every percentage passing from geometry, rock and energy;
+    it abstains without its inputs, so it answers no blast of the corpus.
 
 ## The ladder at a glance
 

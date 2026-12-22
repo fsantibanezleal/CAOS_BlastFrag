@@ -101,6 +101,7 @@ from .datasets import (
     load_training_corpus,
     validate_blast,
 )
+from .fanmodel import FAN_ENERGY_INPUTS, cooperation_function, fan_curve, fan_size
 from .geometry import (
     SITE_GEOMETRY,
     GeometryUnavailable,
@@ -123,6 +124,7 @@ from .models import (
     TIERS,
     Arm,
     CrushZone,
+    FanEnergy2023,
     GroupDiscriminant,
     InSituCap,
     Kuznetsov,
@@ -176,6 +178,7 @@ __all__ += [
     "Arm", "LADDER", "TIERS", "NullModel", "Oracle", "Kuznetsov", "KuznetsovTransfer", "InSituCap", "KuzRam",
     "Swebrec",
     "CrushZone", "GroupDiscriminant", "PublishedRegression", "RefittedRegression",
+    "FanEnergy2023", "FAN_ENERGY_INPUTS", "fan_size", "fan_curve", "cooperation_function",
     "assign_group", "discriminant_score",
     # splits
     "Split", "LeakageError", "random_split", "deduplicated_split", "leave_one_site_out",

@@ -25,6 +25,7 @@ from .classical import (
     rosin_rammler,
     swebrec,
 )
+from .fanmodel import FAN_ENERGY_INPUTS, FAN_PARAMETERS, fan_curve, fan_state
 from .geometry import GeometryUnavailable, has_absolute_geometry, reconstruct_pattern
 from .rockfactor import SITE_ROCK_FACTOR
 from .types import Blast, Group, Prediction, SizeDistribution
@@ -39,6 +40,7 @@ __all__ = [
     "InSituCap",
     "KuzRam",
     "GroupDiscriminant",
+    "FanEnergy2023",
     "PublishedRegression",
     "RefittedRegression",
     "LADDER",
@@ -740,6 +742,131 @@ class RefittedRegression(Arm):
         )
 
 
+class FanEnergy2023(Arm):
+    """The fragment size-energy fan model of Sanchidrian and Ouchterlony 2023, published and not refitted.
+
+    Source: Sanchidrian, J.A. and Ouchterlony, F. (2023), Rock Mech Rock Eng 56:8869-8889,
+    doi:10.1007/s00603-023-03496-9, CC BY 4.0; parameters of its Table 3, three variants (``par-12``,
+    ``par-13``, ``par-14``, the last the default). It predicts ``x50`` and the size curve for P = 3 to
+    100 from
+    inputs the corpus does not print (P-wave velocity, in-row delay, joint orientation, compressive strength,
+    explosive energy), read from ``Blast.meta`` under :data:`blastfrag.fanmodel.FAN_ENERGY_INPUTS`.
+    Without any
+    of them it abstains and names them; it never imputes, and it never reads the corpus's total powder
+    factor.
+    """
+
+    name = "fan-energy-2023"
+    tier = "semi-mechanistic"
+    lane = "live"
+    in_sample_corpus = False
+    fitted_on = "186 sieved full-scale blasts of Sanchidrian and Ouchterlony 2023, Table 3, not refitted"
+    ENERGY_FACTOR_KEY = "energy_factor_above_grade_MJ_m3"
+    JO_RANGE = (10.0, 40.0)
+
+    def __init__(self, variant: str = "par-14") -> None:
+        if variant not in FAN_PARAMETERS:
+            raise ValueError(f"unknown variant {variant!r}; expected one of {sorted(FAN_PARAMETERS)}")
+        self.variant = variant
+        self.params = FAN_PARAMETERS[variant]
+        self.source = (
+            "Sanchidrian and Ouchterlony 2023 doi:10.1007/s00603-023-03496-9 (CC BY 4.0), "
+            f"Table 3 {variant}, "
+            "Eqs. 4, 17, 19c, 20, 24, 25, 26"
+        )
+
+    @staticmethod
+    def _positive(value: object) -> float | None:
+        try:
+            v = float(value)  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            return None
+        return v if math.isfinite(v) and v > 0.0 else None
+
+    def _inputs(self, blast: Blast) -> tuple[dict[str, float], list[str]]:
+        meta = blast.meta or {}
+        values: dict[str, float] = {}
+        bad: list[str] = []
+        energy = self._positive(meta.get(self.ENERGY_FACTOR_KEY))
+        energy_keys = ("powder_factor_above_grade_kg_m3", "explosive_energy_MJ_kg")
+        for key in FAN_ENERGY_INPUTS:
+            if key in energy_keys and energy is not None:
+                continue
+            raw = meta.get(key)
+            if key == "youngs_modulus_GPa" and key not in meta:
+                raw = blast.E_GPa
+            v = self._positive(raw)
+            if v is None:
+                bad.append(key)
+            else:
+                values[key] = v
+        if energy is None and not any(k in bad for k in energy_keys):
+            energy = values["powder_factor_above_grade_kg_m3"] * values["explosive_energy_MJ_kg"]
+        if energy is not None:
+            values["energy_MJ_m3"] = energy
+        return values, bad
+
+    def _compute(self, blast: Blast) -> tuple[Prediction | None, dict | None]:
+        values, bad = self._inputs(blast)
+        if bad:
+            return self._abstain(
+                blast,
+                "the fan model needs inputs the blast does not carry (missing, not finite or not positive): "
+                + ", ".join(bad) + "; it never imputes them",
+            ), None
+        jo = values["joint_orientation_index"]
+        if not self.JO_RANGE[0] <= jo <= self.JO_RANGE[1]:
+            return self._abstain(
+                blast,
+                f"joint_orientation_index {jo:g} is outside Lilly's index range {self.JO_RANGE[0]:g} to "
+                f"{self.JO_RANGE[1]:g}",
+            ), None
+        kw = dict(
+            H=values["bench_height_m"], S=values["spacing_m"], B=values["burden_m"],
+            SJ=values["joint_spacing_m"], JO=jo, energy_MJ_m3=values["energy_MJ_m3"],
+            cP=values["p_wave_velocity_m_s"], dt_ms=values["in_row_delay_ms"],
+            sigma_c_MPa=values["ucs_MPa"], Y_GPa=values["youngs_modulus_GPa"], params=self.params,
+        )
+        grid, sizes = fan_curve(**kw)
+        if not all(math.isfinite(x) for x in sizes) or any(b <= a for a, b in zip(sizes, sizes[1:])):
+            return self._abstain(
+                blast, "the fan curve is not finite and strictly increasing in P for these inputs"
+            ), None
+        state = fan_state(**kw)
+        x50 = sizes[grid.index(50)]
+        detail = {
+            "variant": self.variant,
+            "Pi": state["Pi"],
+            "fC": state["fC"],
+            "E_star": state["E_star"],
+            "curve": {"P": grid, "x_m": sizes},
+            "source": self.source,
+        }
+        return None, {"x50": x50, "detail": detail}
+
+    def predict_one(self, blast: Blast) -> Prediction:
+        abstained, result = self._compute(blast)
+        if abstained is not None:
+            return abstained
+        assert result is not None
+        return self._guarded(blast, result["x50"], detail=result["detail"])
+
+    def distribution(self, blast: Blast) -> SizeDistribution | None:
+        """The fan curve itself as a size distribution (P = 3 to 100), or ``None`` where the arm abstains."""
+        prediction = self.predict_one(blast)
+        if prediction.abstained:
+            return None
+        assert prediction.x50_m is not None
+        curve = prediction.detail["curve"]
+        return SizeDistribution(
+            method=self.name,
+            sizes_m=list(curve["x_m"]),
+            passing=[P / 100.0 for P in curve["P"]],
+            x50_m=prediction.x50_m,
+            detail={"variant": self.variant, "source": self.source},
+        )
+
+
 TIERS: tuple[str, ...] = ("control", "classical", "semi-mechanistic", "statistical", "learned")
 
 LADDER: dict[str, type[Arm]] = {
@@ -753,5 +880,6 @@ LADDER: dict[str, type[Arm]] = {
     "group-discriminant": GroupDiscriminant,
     "published-regression": PublishedRegression,
     "refitted-regression": RefittedRegression,
+    "fan-energy-2023": FanEnergy2023,
 }
 """The rungs implemented in the core. Learned rungs register themselves from ``blastfrag.learned``."""

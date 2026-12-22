@@ -37,6 +37,9 @@ the model fails, and records anything the source did not print.
 17. [The fragment size-energy fan model](methods/17_fan-energy-model.md), a published model of Sanchidrian and Ouchterlony
     2023 (three variants, parameters as printed): the size at every percentage passing from geometry, rock and energy;
     it abstains without its inputs, so it answers no blast of the corpus.
+18. [The xP-frag model](methods/18_xp-frag-model.md), a published model of Sanchidrian and Ouchterlony 2017 (the
+    P-functions of its Table 8, P a fraction, the total powder factor): the size at every fraction passing; fitted
+    without El Aljibe; it abstains without its inputs, so it answers no blast of the corpus.
 
 ## The ladder at a glance
 

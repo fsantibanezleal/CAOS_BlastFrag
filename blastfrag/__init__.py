@@ -135,6 +135,7 @@ from .models import (
     PublishedRegression,
     RefittedRegression,
     Swebrec,
+    XpFrag2017,
     assign_group,
     discriminant_score,
 )
@@ -166,6 +167,7 @@ from .types import (
     Rock,
     SizeDistribution,
 )
+from .xpfrag import XP_FRAG_INPUTS, xp_frag_curve, xp_frag_size
 
 __all__ += [
     # classical
@@ -179,6 +181,7 @@ __all__ += [
     "Swebrec",
     "CrushZone", "GroupDiscriminant", "PublishedRegression", "RefittedRegression",
     "FanEnergy2023", "FAN_ENERGY_INPUTS", "fan_size", "fan_curve", "cooperation_function",
+    "XpFrag2017", "XP_FRAG_INPUTS", "xp_frag_size", "xp_frag_curve",
     "assign_group", "discriminant_score",
     # splits
     "Split", "LeakageError", "random_split", "deduplicated_split", "leave_one_site_out",

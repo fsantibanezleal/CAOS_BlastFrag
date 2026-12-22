@@ -80,6 +80,12 @@ freedom of the site spread alone) and with the Welch-Satterthwaite $\nu$ above, 
 
 Equal score, coverage nearer the 0.90 level once blasts are revealed and narrower intervals: the second rule was kept.
 
+**The choice decides the first clause of the criterion.** The comparison was run after the criterion of section 2 was
+written. At the declared seed the plain-run interval of the first clause is -0.2310 to -0.0003 with $\nu=S-1$, which
+reads supported, and -0.2323 to +0.0007 with the Welch-Satterthwaite $\nu$, which reads refuted (section 3); the point
+difference is -0.1077 and -0.1079. The rule was kept for its calibration once blasts are revealed, and it turns the
+outcome against the method; the published outcome is the refuted one.
+
 ## 2. The criterion, and when it was written
 
 `criteria.PREDICTIVE_KILL` (id `anchor-predictive`) was written on 2026-12-13, after the exploration that found the

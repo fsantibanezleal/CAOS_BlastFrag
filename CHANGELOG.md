@@ -2,6 +2,33 @@
 
 All notable changes to this project. Format follows Keep a Changelog; newest on top.
 
+## [0.09.000] - 2026-12-22
+
+Two published models fitted on sieved full-scale blasts join the ladder as arms that answer only where their inputs are
+given. Neither is in the benchmark's default arm set, so every benchmark artifact is unchanged; on the 97-blast corpus
+both abstain on every blast, because the corpus prints none of the rock, delay and energy inputs they need.
+
+### Added
+
+- `fan-energy-2023` (`FanEnergy2023`, `blastfrag/fanmodel.py`): the fragment size-energy fan model of Sanchidrian and
+  Ouchterlony 2023 (Rock Mech Rock Eng 56:8869-8889, doi:10.1007/s00603-023-03496-9, CC BY 4.0), Eqs. 4, 17, 19c, 20,
+  24 to 26 with the three parameter sets of its Table 3 (`par-12`, `par-13`, `par-14`, default `par-14`), not refitted.
+  It returns x50 and the curve x_P for P = 3 to 100 percent (`Prediction.detail["curve"]`, `distribution()`), reads its
+  inputs from `Blast.meta` under `FAN_ENERGY_INPUTS` (powder factor above grade, explosive energy, P-wave velocity,
+  in-row delay, joint spacing and orientation, compressive strength, Young's modulus, absolute B, S, H) and abstains
+  naming every missing key. Parity tests: the cooperation function peaks near 2.09 at Pi about 35 (the paper's Fig. 12),
+  Pi 51.5 and 53.5 for El Aljibe 2018 (Table 2), and par-12 x50 0.221 m for El Aljibe 2018 B1 with a six-blast mean
+  absolute log error of 0.177. Method page `docs/methods/17_fan-energy-model.md`.
+- `xp-frag-2017` (`XpFrag2017`, `blastfrag/xpfrag.py`): xP-frag of Sanchidrian and Ouchterlony 2017 (Rock Mech Rock Eng
+  50:781-806, doi:10.1007/s00603-016-1131-9, CC BY 4.0), Eq. 42 with the delay function Eq. 43 and the P-functions of
+  its Table 8 (P a fraction from 0.05 to 1), total powder factor, not refitted; inputs under `XP_FRAG_INPUTS`, the same
+  abstention. Its 169 fitting blasts do not include El Aljibe, so it can be scored out of sample there. Parity tests: the
+  P-functions at P = 0.5 (its Fig. 8), the delay function's minimum 0.432 near Pi_t 36 (Fig. 7), and the sample blast of
+  its Table 9 (x50 418.3 mm and x80 770.5 mm at zero delay, x50 181.0 mm at 30 ms; Fig. 14). Method page
+  `docs/methods/18_xp-frag-model.md`.
+- Exports: `FanEnergy2023`, `FAN_ENERGY_INPUTS`, `fan_size`, `fan_curve`, `cooperation_function`, `XpFrag2017`,
+  `XP_FRAG_INPUTS`, `xp_frag_size`, `xp_frag_curve`; both arms are registered in `LADDER`.
+
 ## [0.08.000] - 2026-12-13
 
 ### Added

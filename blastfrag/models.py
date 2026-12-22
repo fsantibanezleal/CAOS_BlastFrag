@@ -747,13 +747,11 @@ class FanEnergy2023(Arm):
 
     Source: Sanchidrian, J.A. and Ouchterlony, F. (2023), Rock Mech Rock Eng 56:8869-8889,
     doi:10.1007/s00603-023-03496-9, CC BY 4.0; parameters of its Table 3, three variants (``par-12``,
-    ``par-13``, ``par-14``, the last the default). It predicts ``x50`` and the size curve for P = 3 to
-    100 from
-    inputs the corpus does not print (P-wave velocity, in-row delay, joint orientation, compressive strength,
-    explosive energy), read from ``Blast.meta`` under :data:`blastfrag.fanmodel.FAN_ENERGY_INPUTS`.
-    Without any
-    of them it abstains and names them; it never imputes, and it never reads the corpus's total powder
-    factor.
+    ``par-13``, ``par-14``, the last the default). It predicts ``x50`` and the size curve for P = 3 to 100
+    from inputs the corpus does not print (P-wave velocity, in-row delay, joint orientation, compressive
+    strength, explosive energy), read from ``Blast.meta`` under :data:`blastfrag.fanmodel.FAN_ENERGY_INPUTS`.
+    Without any of them it abstains and names them; it never imputes, and it never reads the corpus's total
+    powder factor.
     """
 
     name = "fan-energy-2023"

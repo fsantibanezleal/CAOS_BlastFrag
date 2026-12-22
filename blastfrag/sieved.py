@@ -108,8 +108,7 @@ def _site_block(site: str, blasts: Sequence[Blast]) -> dict:
     first = blasts[0].meta
     return {"site": site, "n": len(blasts), "doi": first.get("doi"), "licence": first.get("licence"),
             "measurement": first.get("measurement"),
-            "derived": {field: " | ".join(rules) for field, rules in derived.items()},
-            "excluded": [dict(_EXCLUDED)]}
+            "derived": {field: " | ".join(rules) for field, rules in derived.items()}}
 
 
 def _fixture(name: str, arm: Arm, variant: str | None, inputs: tuple[str, ...], meta: dict,
@@ -145,8 +144,9 @@ def sieved_report(corpus: Sequence[Blast] | None = None, external: Sequence[Blas
     """The JSON-ready report of the published sieve-fitted arms on the corpus and the external sites.
 
     ``corpus`` defaults to :func:`load_training_corpus` and ``external`` to :func:`load_fines_counted_sites`.
-    The document has the keys ``schema`` (``blastfrag.sieved/v1``), ``engine_version``, ``sites``, ``arms``
-    (the three variants of ``fan-energy-2023`` then ``xp-frag-2017``), ``null`` (the corpus-mean size and its
+    The document has the keys ``schema`` (``blastfrag.sieved/v1``), ``engine_version``, ``sites``,
+    ``excluded`` (the fines-counted sites not shipped, each with its reason), ``arms`` (the three variants of
+    ``fan-energy-2023`` then ``xp-frag-2017``), ``null`` (the corpus-mean size and its
     error per site) and ``fixtures`` (inputs, ``x50`` and curve for the port to check itself against, always
     on the shipped sites). It is deterministic, and every float in it is finite or ``None``.
     """
@@ -175,6 +175,7 @@ def sieved_report(corpus: Sequence[Blast] | None = None, external: Sequence[Blas
         "schema": SIEVED_SCHEMA,
         "engine_version": __version__,
         "sites": [_site_block(site, blasts) for site, blasts in sites.items()],
+        "excluded": [dict(_EXCLUDED)],
         "arms": arm_blocks,
         "null": {"x50_m": null_x50, "sites": null_sites},
         "fixtures": _fixtures(arms),

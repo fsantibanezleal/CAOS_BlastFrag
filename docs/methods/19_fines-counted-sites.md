@@ -32,8 +32,7 @@ from Sanchidrian and Ouchterlony 2023 (doi:10.1007/s00603-023-03496-9, Table 2).
 ### The excluded site
 
 Zhenjiang (Wang and Zhu 2020, doi:10.11660/slfdxb.20200110, five sieved blasts) is **not shipped**: its source prints
-no licence line. Its absence is recorded in the file header and in the `excluded` entry of every site block of the
-report.
+no licence line. Its absence is recorded in the file header and in the report's top-level `excluded` list.
 
 ---
 
@@ -105,7 +104,8 @@ model had not seen; the size-energy fan model has no out-of-fit site among these
 
 `sieved_report(corpus=None, external=None)` returns a document with `schema` `blastfrag.sieved/v1`:
 
-- `sites`: per site `site`, `n`, `doi`, `licence`, `measurement`, `derived` (the union of its rules) and `excluded`;
+- `sites`: per site `site`, `n`, `doi`, `licence`, `measurement` and `derived` (the union of its rules);
+- `excluded`: the fines-counted sites not shipped, each with `site`, `doi` and `reason` (Zhenjiang);
 - `arms`: four blocks, in order `fan-energy-2023` `par-12`, `par-13`, `par-14` and `xp-frag-2017` (`variant` null), each with
   `source`, `doi`, `licence`, `fitted_on`, `inputs`, `corpus` (`n`, `predicted`, `abstained`, `missing_inputs`: the key to the
   count of corpus blasts missing it) and `sites` (per site `in_fit`, `n`, `predicted`, `mean_log_error`, `mae_log` and the

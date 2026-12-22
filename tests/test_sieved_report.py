@@ -35,7 +35,9 @@ def site_block(block, site):
 
 
 def test_top_level_layout(report):
-    assert set(report) == {"schema", "engine_version", "sites", "arms", "null", "fixtures"}
+    assert set(report) == {"schema", "engine_version", "sites", "excluded", "arms", "null", "fixtures"}
+    assert [e["doi"] for e in report["excluded"]] == ["10.11660/slfdxb.20200110"]
+    assert set(report["excluded"][0]) == {"site", "doi", "reason"}
     assert report["schema"] == "blastfrag.sieved/v1"
     assert report["engine_version"] == bf.__version__
 
@@ -43,10 +45,8 @@ def test_top_level_layout(report):
 def test_site_blocks(report):
     assert [s["site"] for s in report["sites"]] == SITES
     for s in report["sites"]:
-        assert set(s) == {"site", "n", "doi", "licence", "measurement", "derived", "excluded"}
+        assert set(s) == {"site", "n", "doi", "licence", "measurement", "derived"}
         assert s["licence"] == "CC BY 4.0" and s["n"] > 0 and isinstance(s["derived"], dict)
-        assert [e["doi"] for e in s["excluded"]] == ["10.11660/slfdxb.20200110"]
-        assert set(s["excluded"][0]) == {"site", "doi", "reason"}
     assert [s["n"] for s in report["sites"]] == [7, 4, 4, 6, 11]
     assert "T_m" in report["sites"][0]["derived"]
 

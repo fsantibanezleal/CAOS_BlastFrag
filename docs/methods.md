@@ -40,6 +40,10 @@ the model fails, and records anything the source did not print.
 18. [The xP-frag model](methods/18_xp-frag-model.md), a published model of Sanchidrian and Ouchterlony 2017 (the
     P-functions of its Table 8, P a fraction, the total powder factor): the size at every fraction passing; fitted
     without El Aljibe; it abstains without its inputs, so it answers no blast of the corpus.
+19. [The fines-counted external sites and the report of the two published sieve-fitted models](methods/19_fines-counted-sites.md):
+    32 openly licensed blasts of five sites whose fines were counted (package data, pinned by digest), and
+    `sieved_report()`, which runs the size-energy fan model (2023) and xP-frag on the corpus and on them, with the
+    fit flag of each site.
 
 ## The ladder at a glance
 

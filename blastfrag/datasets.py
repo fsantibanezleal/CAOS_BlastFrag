@@ -13,6 +13,7 @@ A paper that prints a summary table has handed you a checksum; this module reads
 from __future__ import annotations
 
 import csv
+import statistics
 from dataclasses import dataclass
 from importlib import resources
 from typing import Iterable, Iterator, Sequence
@@ -25,10 +26,12 @@ __all__ = [
     "load_training_corpus",
     "load_holdout",
     "load_field_holdout",
+    "load_fines_counted_sites",
     "load_all",
     "TRAINING_ENVELOPE",
     "PUBLISHED_DESCRIPTIVE_STATS",
     "DATASET_DIGEST",
+    "FINES_COUNTED_DIGEST",
     "compute_dataset_digest",
     "check_source_integrity",
     "integrity_report",
@@ -89,6 +92,17 @@ the statistics say the file still IS the published table, the digest says it has
 
 Regenerate deliberately, with :func:`compute_dataset_digest`, only when the corpus is knowingly
 corrected, and record why in the file's own header.
+"""
+
+FINES_COUNTED_DIGEST = "25724c00d4f020d0003652b5b65f9a4b54c26a50a355044a31e453714e422b36"
+"""SHA-256 of the canonical rows of ``fines_counted_sites.csv``, the 32 external blasts.
+
+Unlike :data:`DATASET_DIGEST`, which covers the seven ratios and the target, this one covers every column of
+every row (the pattern, the rock, the delay, the energy, the blanks and the rule text), because the two
+published models read those columns and a changed number there moves a score without moving a ratio. Numbers
+are formatted to six decimals, so the digest depends on the values and not on how the file prints them.
+Regenerate deliberately, with :func:`_fines_counted_digest`, only when a row is knowingly corrected, and say
+why in the file's header.
 """
 
 TRAINING_ENVELOPE: dict[str, tuple[float, float]] = {
@@ -417,6 +431,142 @@ def load_field_holdout() -> list[Blast]:
         )
         for row in _read_rows("sui2025_field.csv")
     ]
+
+
+_FINES_COUNTED_FILE = "fines_counted_sites.csv"
+_FINES_COUNTED_ROWS = 32
+_FINES_COUNTED_SOURCES = {
+    "Barap": "ouchterlony2017",
+    "Vandle": "ouchterlony2017",
+    "Langasen": "ouchterlony2017",
+    "ElAljibe2018": "segarra2018",
+    "ElAljibe2022": "sanchidrian2022",
+}
+_FINES_COUNTED_FITS: dict[str, dict[str, bool]] = {
+    # the 2023 fan model was fitted on 186 blasts that include all five sites; xP-frag on 169 that do not
+    # include El Aljibe (2023 paper Table 2 and section 4, 2017 paper Table 1)
+    site: {"fan-energy-2023": True, "xp-frag-2017": not site.startswith("ElAljibe")}
+    for site in _FINES_COUNTED_SOURCES
+}
+# CSV column to the ``Blast.meta`` key the arms read; a blank cell gives no key
+_FINES_COUNTED_ARM_KEYS = {
+    "B_m": "burden_m",
+    "S_m": "spacing_m",
+    "H_m": "bench_height_m",
+    "joint_spacing_m": "joint_spacing_m",
+    "joint_orientation_index": "joint_orientation_index",
+    "q_total_kg_m3": "total_powder_factor_kg_m3",
+    "q_above_grade_kg_m3": "powder_factor_above_grade_kg_m3",
+    "energy_above_grade_MJ_m3": "energy_factor_above_grade_MJ_m3",
+    "explosive_energy_MJ_kg": "explosive_energy_MJ_kg",
+    "p_wave_velocity_m_s": "p_wave_velocity_m_s",
+    "in_row_delay_ms": "in_row_delay_ms",
+    "ucs_MPa": "ucs_MPa",
+    "E_GPa": "youngs_modulus_GPa",
+    "hole_inclination_deg": "hole_inclination_deg",
+}
+
+
+def _fines_counted_digest(rows: Sequence[dict[str, str]]) -> str:
+    """SHA-256 over every cell of the canonical rows: numbers to six decimals, text and blanks as they are."""
+    import hashlib
+
+    def cell(raw: str | None) -> str:
+        text = (raw or "").strip()
+        try:
+            return f"{float(text):.6f}" if text else ""
+        except ValueError:
+            return text
+
+    lines = ["\t".join(rows[0])] if rows else []
+    for row in sorted(rows, key=lambda r: r["blast_id"]):
+        lines.append("\t".join(cell(row[name]) for name in rows[0]))
+    return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()
+
+
+def _parse_derived(cell: str) -> dict[str, str]:
+    """``field: rule; field: rule`` to a dict; a rule never contains a semicolon."""
+    out: dict[str, str] = {}
+    for pair in filter(None, (p.strip() for p in cell.split("; "))):
+        field, _, rule = pair.partition(": ")
+        out[field.strip()] = rule.strip()
+    return out
+
+
+def load_fines_counted_sites() -> list[Blast]:
+    """Thirty-two blasts of five external sites whose fragment size was counted, with their absolute inputs.
+
+    Barap, Vandle and Langasen (Ouchterlony, Sanchidrian and Moser 2017, doi:10.1007/s00603-016-1094-x) and
+    the El Aljibe blasts of 2018 and 2022 (Segarra et al. 2018, doi:10.1007/s00603-018-1470-9; Sanchidrian
+    et al. 2022, doi:10.1007/s00603-022-02856-1), all CC BY 4.0. Fines-counted means the whole or a part of
+    the muckpile sieved, or a sieved or mass-balanced fraction below 120 mm combined with image analysis above
+    it.
+
+    These are the rows the two published sieve-fitted arms (``fan-energy-2023`` and ``xp-frag-2017``) are
+    scored on. Each carries, in ``meta``, the keys those arms read (a blank cell gives no key, so the arm
+    abstains and names it), ``derived`` (every value the source does not print as such, with its rule),
+    ``imputed`` (the stemming ratio where none is printed, which the arms never read), ``in_fit`` (whether
+    each arm's authors fitted it on the site) and ``absolute``. The file is pinned by
+    :data:`FINES_COUNTED_DIGEST`.
+    """
+    rows = _read_rows(_FINES_COUNTED_FILE)
+    if len(rows) != _FINES_COUNTED_ROWS:
+        raise ContractViolation(
+            f"the fines-counted sites file is {_FINES_COUNTED_ROWS} blasts, got {len(rows)}"
+        )
+    digest = _fines_counted_digest(rows)
+    if digest != FINES_COUNTED_DIGEST:
+        raise ContractViolation(
+            f"fines-counted sites content digest {digest} does not match the pinned {FINES_COUNTED_DIGEST}. "
+            "The file has changed since it was checked against the published tables."
+        )
+    t_over_b_median = statistics.median(b.T_over_B for b in load_training_corpus())
+    out: list[Blast] = []
+    for row in rows:
+        site = row["site"]
+        B, S, H, D = (float(row[k]) for k in ("B_m", "S_m", "H_m", "D_mm"))
+        stemming = _f(row, "T_m")
+        imputed = [] if stemming is not None else ["T_over_B"]
+        insitu = _f(row, "insitu_block_m")
+        joint = float(row["joint_spacing_m"])
+        meta: dict = {
+            "source": _FINES_COUNTED_SOURCES[site],
+            "doi": row["source_doi"],
+            "licence": row["licence"],
+            "role": "fines-counted-external",
+            "measurement": row["measurement"],
+            "derived": _parse_derived(row["derived"]),
+            "imputed": imputed,
+            "in_fit": dict(_FINES_COUNTED_FITS[site]),
+            "absolute": {
+                "burden_m": B,
+                "spacing_m": S,
+                "bench_height_m": H,
+                "hole_diameter_mm": D,
+                **({} if stemming is None else {"stemming_m": stemming}),
+            },
+        }
+        for column, key in _FINES_COUNTED_ARM_KEYS.items():
+            value = _f(row, column)
+            if value is not None:
+                meta[key] = value
+        out.append(
+            Blast(
+                blast_id=row["blast_id"],
+                site=site,
+                S_over_B=S / B,
+                H_over_B=H / B,
+                B_over_D=B / (D / 1000.0),
+                T_over_B=t_over_b_median if stemming is None else stemming / B,
+                Pf_kg_m3=float(row["q_total_kg_m3"]),
+                XB_m=joint if insitu is None else insitu,
+                E_GPa=float(row["E_GPa"]),
+                x50_m=float(row["x50_m"]),
+                group=None,
+                meta=meta,
+            )
+        )
+    return out
 
 
 def load_all() -> dict[str, list[Blast]]:

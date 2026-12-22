@@ -48,6 +48,9 @@ __all__ = [
     "load_training_corpus",
     "load_holdout",
     "load_field_holdout",
+    "load_fines_counted_sites",
+    "FINES_COUNTED_DIGEST",
+    "sieved_report",
     "load_all",
     "check_source_integrity",
     "validate_blast",
@@ -90,6 +93,7 @@ from .classical import (
     swebrec,
 )
 from .datasets import (
+    FINES_COUNTED_DIGEST,
     PUBLISHED_DESCRIPTIVE_STATS,
     TRAINING_ENVELOPE,
     ContractViolation,
@@ -97,6 +101,7 @@ from .datasets import (
     envelope_report,
     load_all,
     load_field_holdout,
+    load_fines_counted_sites,
     load_holdout,
     load_training_corpus,
     validate_blast,
@@ -218,6 +223,7 @@ from .pooling import (  # noqa: E402
     prior_sensitivity,
 )
 from .scalefree import ScaleFreeAnchor  # noqa: E402
+from .sieved import sieved_report  # noqa: E402
 
 __all__ += [
     "BENCHMARK_SCHEMA", "KILL_CRITERION_DATA", "POOLED_KILL", "RESIDUAL_KILL",

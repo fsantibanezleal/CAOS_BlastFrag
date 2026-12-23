@@ -32,7 +32,7 @@ Quick start::
 
 from __future__ import annotations
 
-__version__ = "0.10.000"
+__version__ = "0.11.000"
 __all__ = [
     "__version__",
     # types
@@ -51,6 +51,7 @@ __all__ = [
     "load_fines_counted_sites",
     "FINES_COUNTED_DIGEST",
     "sieved_report",
+    "external_report",
     "load_all",
     "check_source_integrity",
     "validate_blast",
@@ -216,6 +217,7 @@ from .export import (  # noqa: E402
     predict_portable,
     predict_portable_interval,
 )
+from .external import external_report  # noqa: E402
 from .pooling import (  # noqa: E402
     PooledRockFactor,
     k_shot_curve,

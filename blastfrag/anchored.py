@@ -594,10 +594,15 @@ class ShrunkAnchorImputed(ShrunkAnchorTransfer):
         return super()._resolve(blast, training=training)
 
     def fit(self, blasts: Sequence[Blast]) -> "ShrunkAnchorImputed":
-        diameters_m: dict[str, float] = {}
+        by_blast: dict[str, list[float]] = {}
         for b in blasts:
-            if b.x50_m is not None and b.site not in diameters_m and has_absolute_geometry(b):
-                diameters_m[b.site] = reconstruct_pattern(b).hole_diameter_mm / 1000.0
+            if b.x50_m is not None and has_absolute_geometry(b):
+                by_blast.setdefault(b.site, []).append(reconstruct_pattern(b).hole_diameter_mm / 1000.0)
+        # one value per site: the site's one diameter as it is, the geometric mean where its blasts differ
+        diameters_m = {
+            site: d[0] if len(set(d)) == 1 else float(np.exp(np.mean(np.log(d))))
+            for site, d in by_blast.items()
+        }
         if not diameters_m:
             raise ValueError(
                 "the imputed shrunk anchor needs at least one training site that publishes a hole "

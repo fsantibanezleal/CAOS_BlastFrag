@@ -130,6 +130,17 @@ one fit at width 15 took more than six minutes against 1.9 s on one thread (2026
 default benchmark took 1,506 s of processor time on one thread (25 minutes; 2026-12-06) and, with every arm of
 0.8.0 and its extensions, 1,782 s (30 minutes; 2026-12-13); the width sweep about two.
 
+## The benchmark arms on the external sites (0.11.0)
+
+`bf.external_report()` scores every arm of the benchmark, fitted on the corpus alone, on the 32 blasts of the five
+external sites below, with the hole diameter printed or withheld and before and after 1 to 3 blasts of a site are
+measured. With no measured blast the shrunk anchor is 2.3 to 2.5 times too coarse at four of the five sites and 1.4
+times too fine at the fifth; one measured blast brings its mean absolute log error from 0.754 to 0.279. The report
+describes five sites and tests no method: see [the method page](docs/methods/20_external-report.md).
+
+An arm that needs a hole diameter reads it from the site registry and, where the registry has none, from the blast's own
+`meta["absolute"]["hole_diameter_mm"]`.
+
 ## Fines-counted external sites (0.10.0)
 
 `bf.load_fines_counted_sites()` returns 32 blasts of five quarries whose fragment size was counted (sieving, or sieving

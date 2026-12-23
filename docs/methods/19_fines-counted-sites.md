@@ -150,8 +150,8 @@ Each cell is the mean log error, then the MAE. What it shows:
   null at both, by a wide margin at the first and a narrow one at the second.
 - The size-energy fan model is in fit on both sites, and its three variants differ by under 0.05 in MAE.
 
-The corpus-fitted arms are **not** scored on these sites here: this report is about the two published models and the
-null only.
+The corpus-fitted arms are not scored by this report, which is about the two published models and the null;
+[the external report](20_external-report.md) scores them on these sites.
 
 ---
 

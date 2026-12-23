@@ -2,6 +2,32 @@
 
 All notable changes to this project. Format follows Keep a Changelog; newest on top.
 
+## [0.11.000] - 2026-12-23
+
+An arm that needs a hole diameter now reads the one the blast prints when the site registry has none, and one function
+scores every arm of the benchmark on the fines-counted external sites. No prediction on the 97-blast corpus or on the
+five Granite-NE blasts changes, and no benchmark artifact changes.
+
+### Fixed
+
+- The hole diameter of a blast was looked up by site name only, so the 32 blasts of `load_fines_counted_sites()`, which
+  all print theirs (38 to 90 mm), were refused with "publishes no hole diameter" and `shrunk-anchor-imputed` used the
+  corpus mean of 124.5 mm for them (issue #64). `blast_diameter` (`blastfrag/geometry.py`) takes the registry's value
+  first and otherwise the finite positive value in `meta["absolute"]["hole_diameter_mm"]`, per blast. **Predictions
+  change for a blast outside the registry that carries that value.** The mean absolute log error of
+  `shrunk-anchor-imputed` on Barap, Vandle, Langasen, El Aljibe 2018 and El Aljibe 2022 was 0.166, 1.020, 0.953, 0.946
+  and 1.046 with the imputed diameter and is 0.335, 0.890, 0.819, 0.812 and 0.912 with the printed one.
+
+### Added
+
+- `external_report()` (`blastfrag/external.py`, schema `blastfrag.external/v1`): every arm of `default_arms()` except
+  the controls, fitted on the corpus and scored on the 32 blasts of the five sites, with the hole diameter printed and
+  withheld, with the reason of every abstention; and, for the arms that take revealed blasts, the error, the interval
+  coverage and the interval width after 1, 2 and 3 blasts of a site are measured, over every choice of them, beside the
+  mean of the revealed sizes. With no measured blast the shrunk anchor is 2.3 to 2.5 times too coarse at four of the
+  five sites and 1.4 times too fine at Barap; one measured blast brings its mean error from 0.754 to 0.279, and the mean
+  of the revealed sizes is slightly closer (0.234). Method page `docs/methods/20_external-report.md`.
+
 ## [0.10.000] - 2026-12-22
 
 The 32 blasts of five external sites whose fragment size was counted by sieving (whole or in part, or sieving of the

@@ -8,6 +8,8 @@ has to reproduce them.
 
 from __future__ import annotations
 
+import dataclasses
+
 import pytest
 
 import blastfrag as bf
@@ -138,8 +140,6 @@ def test_a_broken_reconstruction_is_caught():
     Perturbing one site's diameter by 10 percent moves every dimension there by 10 percent, which is
     far outside any published range.
     """
-    import dataclasses
-
     original = SITE_GEOMETRY["Murgul"]
     SITE_GEOMETRY["Murgul"] = dataclasses.replace(original, hole_diameter_mm=181.5)
     try:
@@ -147,3 +147,66 @@ def test_a_broken_reconstruction_is_caught():
             bf.verify_reconstruction(bf.load_training_corpus())
     finally:
         SITE_GEOMETRY["Murgul"] = original
+
+
+def _external(blast_id):
+    return next(b for b in bf.load_fines_counted_sites() if b.blast_id == blast_id)
+
+
+def _printing(blast, value):
+    """A copy of the blast whose ``meta["absolute"]`` prints ``value`` as its hole diameter."""
+    absolute = {**blast.meta.get("absolute", {}), "hole_diameter_mm": value}
+    return dataclasses.replace(blast, meta={**blast.meta, "absolute": absolute})
+
+
+@pytest.mark.parametrize(("blast_id", "diameter_mm"), [("BA1", 51.0), ("BA5", 38.0)])
+def test_a_printed_diameter_gives_geometry_and_the_blasts_own_pattern(blast_id, diameter_mm):
+    blast = _external(blast_id)
+    assert blast.site not in SITE_GEOMETRY
+    assert bf.has_absolute_geometry(blast)
+    pattern = bf.reconstruct_pattern(blast)
+    absolute = blast.meta["absolute"]
+    assert pattern.hole_diameter_mm == diameter_mm
+    for key in ("burden_m", "spacing_m", "bench_height_m"):
+        assert getattr(pattern, key) == pytest.approx(absolute[key], abs=1e-9)
+    assert "printed" in pattern.provenance and blast.site in pattern.provenance
+
+
+@pytest.mark.parametrize("value", [None, "51", float("nan"), float("inf"), 0.0, -38.0, True])
+def test_an_invalid_printed_diameter_is_no_diameter(value):
+    assert bf.has_absolute_geometry(_external("BA1"))  # control: the valid printed value counts
+    blast = _printing(_external("BA1"), value)
+    assert not bf.has_absolute_geometry(blast)
+    with pytest.raises(bf.GeometryUnavailable, match="is not in the geometry registry"):
+        bf.reconstruct_pattern(blast)
+
+
+@pytest.mark.parametrize("meta", [{}, {"absolute": None}, {"absolute": {}}])
+def test_a_blast_without_a_printed_block_has_no_diameter(meta):
+    assert bf.has_absolute_geometry(_external("BA1"))  # control: the valid printed value counts
+    assert not bf.has_absolute_geometry(dataclasses.replace(_external("BA1"), meta=meta))
+
+
+def test_the_registry_diameter_wins_over_the_printed_one():
+    assert bf.has_absolute_geometry(_external("BA1"))  # control: the valid printed value counts
+    blast = next(b for b in bf.load_training_corpus() if b.blast_id == "En1")
+    other = _printing(blast, 51.0)
+    assert bf.reconstruct_pattern(other) == bf.reconstruct_pattern(blast)
+    assert bf.reconstruct_pattern(other).hole_diameter_mm == 165.0
+
+
+def test_barap_resolves_each_blast_with_its_own_diameter():
+    barap = [b for b in bf.load_fines_counted_sites() if b.site == "Barap"]
+    got = [bf.reconstruct_pattern(b).hole_diameter_mm for b in barap]
+    assert got == [b.meta["absolute"]["hole_diameter_mm"] for b in barap]
+    assert set(got) == {38.0, 51.0, 64.0, 76.0}
+
+
+def test_a_miami_blast_resolves_only_when_it_prints_a_diameter():
+    blast = next(b for b in bf.load_training_corpus() if b.site == "Miami")
+    assert not bf.has_absolute_geometry(blast)
+    with pytest.raises(bf.GeometryUnavailable, match="publishes no hole diameter"):
+        bf.reconstruct_pattern(blast)
+    printed = _printing(blast, 100.0)
+    assert bf.has_absolute_geometry(printed)
+    assert bf.reconstruct_pattern(printed).hole_diameter_mm == 100.0

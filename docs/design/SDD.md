@@ -9,7 +9,8 @@ interval arms, the public integrity report) were designed here first, in `featur
 anchor of 0.6.0 was specified in a brief and recorded here afterwards (`features/shrunk-anchor/`, written
 2026-12-13 from the tests that already held it); the two methods of 0.7.0 were specified in briefs before their code
 and recorded here (`features/scale-free-anchor/`, `features/imputed-anchor/`); the censored predictive of 0.8.0 was
-specified in a brief before its code and is in `features/anchor-predictive/`.
+specified in a brief before its code and is in `features/anchor-predictive/`. The report of the benchmark arms on the
+fines-counted external sites, `external_report()`, was designed in `features/external-report/` before its code.
 
 ## Problem and non-goals
 

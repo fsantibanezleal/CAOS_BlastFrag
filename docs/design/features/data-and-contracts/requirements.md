@@ -17,3 +17,5 @@ Every requirement names the test that fails when it is violated.
 | DC-010 | THE duplicate feature vectors in the corpus SHALL be exactly the recorded groups. | `tests/test_datasets.py::test_duplicate_feature_vectors_in_the_corpus_are_exactly_those_recorded` |
 | DC-011 | THE prediction type SHALL carry a value or an abstention reason, never both and never neither. | `tests/test_models.py::test_a_prediction_carries_a_value_or_a_reason_but_never_both` |
 | DC-012 | IF a scored row has no prediction, THEN THE metric SHALL refuse rather than drop it. | `tests/test_models.py::test_scoring_refuses_a_missing_row_rather_than_dropping_it` |
+| DC-013 | WHERE the registry has no diameter for a blast's site, THE reconstruction SHALL use the diameter the blast prints. | `tests/test_geometry.py::test_a_printed_diameter_gives_geometry_and_the_blasts_own_pattern` |
+| DC-014 | THE registry's diameter SHALL come before the printed one, so no shipped number moves. | `tests/test_geometry.py::test_the_registry_diameter_wins_over_the_printed_one` |

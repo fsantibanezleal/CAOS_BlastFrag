@@ -47,7 +47,7 @@ capped ones included.
   ($\delta_k$ believes the $k$ errors in the proportion $(k/\sigma^2)/(k/\sigma^2+1/\tau^2)$); at $k=0$ it is the prior
   $\tau_{\text{site}}^2$.
 - *$\tau^2/S$* is the uncertainty of the arm's own level, estimated from $S$ sites.
-- *$\upsilon^2$* is the imputation variance, only for a blast whose site publishes no hole diameter. The diameter
+- *$\upsilon^2$* is the imputation variance, only for a blast with no hole diameter, neither in the site registry nor printed by the blast. The diameter
   enters only as $\tfrac12\ln D$, one number per site ([the imputed anchor](15_imputed-anchor.md), section 1); over the
   $m$ training sites that publish one, $h_j=\tfrac12\ln D_j$, and $\upsilon^2=\operatorname{var}(h,\,\text{ddof}=1)\,(1+1/m)$,
   the predictive variance of one more site's value; 0 below two sites and 0 for the arms without imputation.

@@ -20,10 +20,17 @@ dimensional constraints, and the reconstruction is asserted against every one of
 a bench height, a burden range and a spacing range; all three come back exactly. Dongri-Buzurg
 states three more and all three land inside. Those assertions run in :func:`verify_reconstruction`
 and in the test suite.
+
+A blast of a site the registry has no diameter for may print its own, in
+``meta["absolute"]["hole_diameter_mm"]`` (the fines-counted external sites do). :func:`blast_diameter`
+takes the registry's value first and the printed one otherwise, per blast, so a corpus or Granite-NE
+number never depends on what a record prints.
 """
 
 from __future__ import annotations
 
+import math
+import numbers
 from dataclasses import dataclass
 
 from .types import ANFO, Blast, Explosive, Pattern
@@ -32,6 +39,7 @@ __all__ = [
     "SiteGeometry",
     "SITE_GEOMETRY",
     "GeometryUnavailable",
+    "blast_diameter",
     "has_absolute_geometry",
     "reconstruct_pattern",
     "verify_reconstruction",
@@ -197,10 +205,25 @@ SITE_GEOMETRY: dict[str, SiteGeometry] = {
 }
 
 
-def has_absolute_geometry(blast: Blast) -> bool:
-    """Whether this blast's site publishes enough to fix its absolute scale."""
+def blast_diameter(blast: Blast) -> tuple[float | None, str | None]:
+    """The blast's hole diameter in millimetres and where it came from, or ``(None, None)``.
+
+    ``"registry"`` is the site's value in :data:`SITE_GEOMETRY` and comes first; ``"printed"`` is the
+    finite value above zero the blast prints in ``meta["absolute"]["hole_diameter_mm"]``.
+    """
     site = SITE_GEOMETRY.get(blast.site)
-    return site is not None and site.hole_diameter_mm is not None
+    if site is not None and site.hole_diameter_mm is not None:
+        return site.hole_diameter_mm, "registry"
+    absolute = blast.meta.get("absolute")
+    value = absolute.get("hole_diameter_mm") if isinstance(absolute, dict) else None
+    if isinstance(value, numbers.Real) and not isinstance(value, bool) and math.isfinite(value) and value > 0:
+        return float(value), "printed"
+    return None, None
+
+
+def has_absolute_geometry(blast: Blast) -> bool:
+    """Whether the registry or the blast itself fixes its absolute scale."""
+    return blast_diameter(blast)[0] is not None
 
 
 def reconstruct_pattern(
@@ -217,30 +240,38 @@ def reconstruct_pattern(
     refusal is the point: it is what keeps the classical models from inventing a burden.
     """
     site = SITE_GEOMETRY.get(blast.site)
-    if site is None:
-        raise GeometryUnavailable(
-            f"{blast.blast_id}: site {blast.site!r} is not in the geometry registry"
-        )
-    if site.hole_diameter_mm is None:
+    diameter_mm, origin = blast_diameter(blast)
+    if diameter_mm is None:
+        if site is None:
+            raise GeometryUnavailable(
+                f"{blast.blast_id}: site {blast.site!r} is not in the geometry registry"
+            )
         raise GeometryUnavailable(
             f"{blast.blast_id}: {site.mine} publishes no hole diameter and no absolute dimension, "
             f"so its scale cannot be fixed. {site.diameter_source}"
         )
+    if origin == "registry":
+        provenance = f"reconstructed from {site.mine}: {site.diameter_source}"
+    else:
+        provenance = (
+            f"reconstructed from the hole diameter of {diameter_mm:g} mm printed by blast "
+            f"{blast.blast_id} of site {blast.site}"
+        )
 
-    diameter_m = site.hole_diameter_mm / 1000.0
+    diameter_m = diameter_mm / 1000.0
     burden = blast.B_over_D * diameter_m
     return Pattern(
         burden_m=burden,
         spacing_m=blast.S_over_B * burden,
         bench_height_m=blast.H_over_B * burden,
-        hole_diameter_mm=site.hole_diameter_mm,
+        hole_diameter_mm=diameter_mm,
         stemming_m=blast.T_over_B * burden,
         powder_factor_kg_m3=blast.Pf_kg_m3,
         subdrill_m=subdrill_m,
         explosive=explosive,
         drill_deviation_m=drill_deviation_m,
         staggered=staggered,
-        provenance=f"reconstructed from {site.mine}: {site.diameter_source}",
+        provenance=provenance,
     )
 
 

@@ -44,6 +44,9 @@ the model fails, and records anything the source did not print.
     32 openly licensed blasts of five sites whose fines were counted (package data, pinned by digest), and
     `sieved_report()`, which runs the size-energy fan model (2023) and xP-frag on the corpus and on them, with the
     fit flag of each site.
+20. [The benchmark arms on the fines-counted external sites](methods/20_external-report.md): `external_report()`, every
+    arm fitted on the corpus and scored on the 32 external blasts with the printed hole diameter and without it, and
+    after 1 to 3 of a site's blasts are measured; a description of five sites, not a test of any method.
 
 ## The ladder at a glance
 

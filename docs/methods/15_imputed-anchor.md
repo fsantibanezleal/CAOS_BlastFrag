@@ -23,7 +23,10 @@ $$
 \widehat{\tfrac12 \ln D} \;=\; \frac{1}{2\,|J_D|}\sum_{j\in J_D} \ln D_j ,
 $$
 
-each site weighing one, and computes $\ln k_1=s+\widehat{\tfrac12\ln D}$. Everything else is the shrunk anchor's
+each site weighing one. The published diameter is the registry's value for the site, and otherwise the finite positive
+value the blast itself prints in `meta["absolute"]["hole_diameter_mm"]`, so nothing is imputed for a blast that
+prints one; a training site whose blasts have several diameters enters with $\exp\overline{\ln D}$. The arm computes
+$\ln k_1=s+\widehat{\tfrac12\ln D}$. Everything else is the shrunk anchor's
 transfer form ([method](13_shrunk-anchor.md), section 2): the site anchor $a_j=\ln A_j+\overline{\ln k}_j$ with
 $\ln A_j$ from the line in $\ln E$, the within-site slopes on $\ln X_B$ and $\ln H/B$, the shrinkage toward the grand
 mean by a weight chosen by a nested leave-one-site-out, and the cap at the in-situ block.

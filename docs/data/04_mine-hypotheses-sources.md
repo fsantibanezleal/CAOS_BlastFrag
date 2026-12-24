@@ -7,8 +7,8 @@ package, because many of the sources print no licence that allows it; the 97 bla
 fines-counted sites ship on their own terms ([the corpus](01_the-corpus.md), [the fines-counted
 sites](../methods/19_fines-counted-sites.md)).
 
-**What was read.** Surface blasts with holes of 38 mm or more whose size was measured by a named method (image analysis
-of the muckpile, or sieving of its fines), with burden, spacing, bench height and a powder factor or a charge per hole.
+**What was read.** Surface blasts, and the underground blasts of Reocin that the corpus holds, with holes of 38 mm or more
+and a size measured by a named method (image analysis of the muckpile, or sieving of its fines), with burden, spacing, bench height and a powder factor or a charge per hole.
 The size is the 50 percent size, or the mean size where that is what the source prints; ten sites print an 80 percent
 size only, turned into a 50 percent one by the constant of a Rosin-Rammler curve of uniformity 1.33.
 

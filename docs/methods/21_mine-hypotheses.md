@@ -3,7 +3,8 @@
 A method of this package for the planner of a mine that has measured a few blasts, or none
 (`blastfrag/minehypotheses.py`, class `MineHypotheses`). It returns the size of the next blast, its 90 percent interval
 and its whole distribution. What it adds is in the interval: **how much three measured blasts are worth depends on the
-mine**, and the method lets the measured blasts say it.
+mine**, and the method lets the measured blasts say it. On average most of its gain over the usual practices comes from
+what it has learned from other mines, and little from that reweighing (section 6).
 
 ```python
 import math
@@ -166,9 +167,51 @@ The form was chosen on 95 of these sites, so these figures are an upper estimate
 difference to the mean of the measured blasts here (-0.028 after 1 to 3) is larger than the one the test found (-0.016).
 The test stands.
 
-## 6. Limits
+## 6. What the reweighing alone is worth
 
-- **It answers for the kind of mine it has seen**: surface blasts, holes of 38 mm or more, sizes read mostly on
+The declared test compared the method with the usual practices, not with itself without its new part. An ablation did that
+after the test, on the 129 sites of section 5, each predicted from the mines of the other papers. Two comparators share the
+prior, the shared part and the conditioning on the measured blasts, and differ from the method in the weights only: the same
+mixture with the weights of the prior, never revised, and one average mine whose four variances are the means of the prior.
+The figures are differences in the CRPS, with 90 percent intervals from resampling sites; below zero the first of the two is
+better.
+
+| Difference | 1 to 3 measured, 97 sites | 5 or more, 48 sites | 1 to 3 measured, the 25 sites of the declared test |
+|---|---|---|---|
+| The method less the weights never revised | -0.0007 (-0.0018 to +0.0003) | -0.0038 (-0.0062 to -0.0015) | +0.0003 (-0.0025 to +0.0026) |
+| The method less one average mine | -0.0029 (-0.0054 to -0.0007) | -0.0071 (-0.0101 to -0.0041) | +0.0014 (-0.0023 to +0.0050) |
+| One average mine less the mean of the measured sizes | -0.0222 (-0.0297 to -0.0153) | -0.0146 (-0.0214 to -0.0082) | -0.0188 (-0.0319 to -0.0076) |
+
+So the gain over the usual practices comes from what the other mines teach: the shared part, the two facts, and how large the
+level, the slope, the likeness and the scatter usually are. After one to three measured blasts the reweighing changes the
+interval of a single mine and does not improve the average score. After five or more it brings a small gain. The outcome of
+section 4 is about the method as a whole and says nothing about this part.
+
+It can also mislead: at a mine that scatters, three blasts that agree by luck are read as a quiet mine, and the interval is
+too narrow. The ten campaigns of the corpus show it, each with a prior learned from the other nine and three blasts revealed
+120 times. The table keeps the draws in which the largest of the three sizes was less than 1.25 times the smallest, and
+compares the method with the same mixture with its weights never revised.
+
+| Campaign | Standard deviation of $\ln x_{50}$ | Draws that agree | Inside the 90 percent interval | Inside, weights never revised | CRPS difference |
+|---|---|---|---|---|---|
+| Reocin-UG | 0.12 | 53 | 0.98 | 1.00 | +0.0025 |
+| Mrica | 0.15 | 46 | 0.83 | 1.00 | -0.0021 |
+| Akdaglar | 0.15 | 38 | 0.93 | 1.00 | -0.0008 |
+| Soma | 0.21 | 24 | 0.83 | 0.98 | +0.0019 |
+| Murgul | 0.21 | 13 | 1.00 | 1.00 | +0.0098 |
+| Enusa | 0.22 | 42 | 0.80 | 0.94 | +0.0033 |
+| Reocin | 0.27 | 13 | 0.43 | 0.86 | +0.0137 |
+| Ozmert | 0.35 | 7 | 0.50 | 0.68 | +0.0157 |
+| Dongri-Buzurg | 0.35 | 13 | 0.77 | 0.83 | +0.0064 |
+| Miami | 0.63 | 37 | 0.67 | 0.67 | +0.0053 |
+
+In those draws the reweighing helps at two campaigns and costs at eight. Ten campaigns teach a prior much less than 139
+mines, so the shipped prior may do better; nobody has measured it. If a pit is known to vary, two or three more measured
+blasts are worth more than a narrow interval.
+
+## 7. Limits
+
+- **It answers for the kind of mine it has seen**: almost all surface blasts, holes of 38 mm or more, sizes read mostly on
   photographs of the muckpile. Photographs miss fines; the prediction is of the size such a measurement would give. Say
   `size_class="fines-counted"` when the fines will be counted.
 - **Coverage is an average over mines.** In the test the intervals held 88.5 percent of the blasts on average; at a

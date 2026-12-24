@@ -18,6 +18,7 @@ set, prediction or benchmark artifact changes.
   resampled; a better point than the mean of the measured blasts is **refuted**, after 1 to 3 and after 5 to 20 blasts.
 - `data/mine_hypotheses_prior.json` (`blastfrag.mine-prior/v1`): what was learned from 1,058 blasts of 139 sites, without their rows.
   The sources are in `docs/data/04_mine-hypotheses-sources.md`. `learn_mine_prior(mines)` learns the same from any set of mines.
+- `load_mine_hypotheses_test()`: every figure of that test as data, with the rule and the outcome of each comparison.
 - `blast_from_dimensions`: a `Blast` from burden, spacing, bench height and powder factor; what is left out stays unknown.
 
 ## [0.11.000] - 2026-12-23

@@ -19,6 +19,8 @@ come from other mines and are revised by the measured blasts.
   unknown.
 - **`learn_mine_prior(mines)`**: the learner, and the way the shipped prior was made.
 - **`data/mine_hypotheses_prior.json`** (`blastfrag.mine-prior/v1`): learned quantities only.
+- **`load_mine_hypotheses_test()`** (`blastfrag.mine-hypotheses-test/v1`): the declared test's figures and outcomes, so that a
+  product quotes them instead of typing them.
 
 ## Decisions
 

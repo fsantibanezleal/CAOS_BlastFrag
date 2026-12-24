@@ -30,6 +30,7 @@ from blastfrag.minehypotheses import (
     blast_from_dimensions,
     design_term,
     learn_mine_prior,
+    load_mine_hypotheses_test,
     load_mine_prior,
     measurement_class,
 )
@@ -128,6 +129,44 @@ def test_a_prior_survives_its_document(learned):
 def test_a_document_of_other_hypotheses_is_refused(learned, change):
     with pytest.raises(ValueError, match="mine-prior/v1"):
         MinePrior.from_dict({**learned.to_dict(), **change})
+
+
+# -- the declared test, as data ------------------------------------------------------------------
+
+
+def test_the_outcomes_of_the_declared_test_are_the_published_ones():
+    doc = load_mine_hypotheses_test()
+    outcomes = {q["id"]: (q["sites"], q["outcome"], q["outcome_by_paper"]) for q in doc["questions"]}
+    assert outcomes == {
+        "predictive": (25, "supported", "supported"),
+        "none": (37, "supported", "refuted"),
+        "few": (25, "refuted", "partial"),
+        "many": (14, "refuted", "partial"),
+    }
+    doc["questions"].clear()
+    assert load_mine_hypotheses_test()["questions"]  # a caller cannot change what the next one reads
+
+
+def test_every_comparison_of_the_test_follows_its_rule():
+    for q in load_mine_hypotheses_test()["questions"]:
+        for c in q["comparisons"]:
+            bound = {"interval below zero": c["interval"][1] < 0, "mean below zero": c["difference"] < 0,
+                     "interval below 0.02": c["interval"][1] < 0.02}[c["rule"]]
+            assert c["holds"] == bound, (q["id"], c["method"])
+            assert c["interval"][0] <= c["difference"] <= c["interval"][1]
+        assert (q["outcome"] == "supported") == all(c["holds"] for c in q["comparisons"])
+
+
+def test_the_sites_of_the_test_average_to_its_errors():
+    doc = load_mine_hypotheses_test()
+    scored = [s for s in doc["by_site"] if s["size"] == 50]
+    assert len(scored) == doc["declared"]["test"]["sites"] == doc["sites"][0] == 37
+    assert sum(s["blasts"] for s in scored) == doc["declared"]["test"]["blasts"]
+    mean = np.mean([s["nothing_measured"] for s in scored])
+    assert mean == pytest.approx(doc["errors"]["mine-hypotheses"][0], abs=1e-3)
+    for name in ("mine-hypotheses", "mean-of-measured", "back-solved-rock-factor"):
+        after = [s["after_1"][name] for s in scored if "after_1" in s]
+        assert np.mean(after) == pytest.approx(doc["errors"][name][1], abs=1e-3)
 
 
 # -- what measured blasts do ---------------------------------------------------------------------

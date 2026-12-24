@@ -125,7 +125,7 @@ of its own.
 
 The method, its training data (768 blasts of 97 sites), the list of test sites, four questions and the rule of each were
 fixed and hashed on 2026-12-24, before any size of the 37 test sites (264 blasts, 22 papers) was scored. The test was
-run once. Score: mean absolute error of $\ln x_{50}$ over the blasts not revealed, over 40 draws of the revealed ones,
+run once, and `bf.load_mine_hypotheses_test()` returns all its figures, site by site. Score: mean absolute error of $\ln x_{50}$ over the blasts not revealed, over 40 draws of the revealed ones,
 averaged per site and then over sites; 90 percent intervals by resampling sites, 10,000 times, with the same by
 resampling papers beside.
 

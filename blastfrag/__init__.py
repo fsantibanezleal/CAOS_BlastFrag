@@ -225,6 +225,7 @@ from .minehypotheses import (  # noqa: E402
     MinePrior,
     blast_from_dimensions,
     learn_mine_prior,
+    load_mine_hypotheses_test,
     load_mine_prior,
 )
 from .pooling import (  # noqa: E402
@@ -244,5 +245,5 @@ __all__ += [
     "ShrunkAnchor", "ShrunkAnchorTransfer", "ScaleFreeAnchor", "ShrunkAnchorImputed",
     # one mine, its measured blasts, and what 139 other sites say about it
     "MineHypotheses", "blast_from_dimensions", "DEPOSITS", "Mine", "MinePrior", "learn_mine_prior",
-    "load_mine_prior",
+    "load_mine_prior", "load_mine_hypotheses_test",
 ]

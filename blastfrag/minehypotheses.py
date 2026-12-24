@@ -61,7 +61,7 @@ from .types import Blast, Prediction
 __all__ = [
     "DEPOSITS", "FACTORS", "FINES_COUNTED", "LEVELS", "LIKE_DESIGNS", "Mine", "MineHypotheses", "MinePrior",
     "NOMINAL_DIAMETER_MM", "PHOTOGRAPHS", "SCATTERS", "STRENGTHS", "blast_from_dimensions", "design_term",
-    "learn_mine_prior", "load_mine_prior", "measurement_class",
+    "learn_mine_prior", "load_mine_hypotheses_test", "load_mine_prior", "measurement_class",
 ]
 
 LEVELS: tuple[float, ...] = (0.25, 0.5, 1.0)
@@ -466,6 +466,24 @@ def load_mine_prior() -> MinePrior:
     """The prior shipped with the package, learned from openly published blasts of 139 mines and quarries."""
     path = resources.files("blastfrag") / "data" / _PRIOR_FILE
     return MinePrior.from_dict(json.loads(path.read_text(encoding="utf-8")))
+
+
+@lru_cache(maxsize=1)
+def _test_text() -> str:
+    path = resources.files("blastfrag") / "data" / "mine_hypotheses_test.json"
+    return path.read_text(encoding="utf-8")
+
+
+def load_mine_hypotheses_test() -> dict[str, object]:
+    """What the declared test of 2026-12-24 found on 37 unseen sites, as data: a fresh dict on every call.
+
+    ``questions`` holds the four questions with their outcome (and the outcome with papers resampled) and
+    every comparison with its interval; ``errors``, ``coverage`` and ``crps`` run over ``measured``, the
+    numbers of measured blasts, with ``sites`` the sites behind each; ``by_site`` has the 39 sites scored, two
+    of which print an 80 percent size only and count in no outcome. ``released_prior`` is not the test: it is
+    the shipped form, learned again and predicted paper by paper on sites that helped to choose it.
+    """
+    return json.loads(_test_text())
 
 
 # -- the prediction ------------------------------------------------------------------------------

@@ -9,3 +9,5 @@ the portable form fitted arms are exported in.
    dimensionless table, and the fifteen published constraints that show it is right.
 3. [The portable export](data/03_portable-export.md), every fitted learned arm as plain JSON, and the
    three numeric details that make a browser port agree to the last bit.
+4. [The sources of the mine hypotheses' prior](data/04_mine-hypotheses-sources.md), the papers and theses whose 1,058
+   blasts of 139 sites it was learned from; only what was learned ships.

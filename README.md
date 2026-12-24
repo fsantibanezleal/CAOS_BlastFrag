@@ -147,7 +147,8 @@ blasts the mine has measured. Three sizes that agree give a narrow interval, thr
 before scoring, on 37 sites no training data contained, supports the uncertainty it states after one to three measured blasts
 (lower CRPS than a normal at the mean of the measured blasts or at the back-solved rock factor; its 90 percent intervals
 held 88.5 percent of the blasts). **The same test refutes a better point** than the mean of the measured blasts: use it for the
-interval. See [the method page](docs/methods/21_mine-hypotheses.md) and [the sources of its
+interval. Most of the gain comes from what the other mines teach; weighing the hypotheses again after one to three blasts does not
+improve the average score, and after five or more it brings a small gain. See [the method page](docs/methods/21_mine-hypotheses.md) and [the sources of its
 prior](docs/data/04_mine-hypotheses-sources.md).
 
 ## The benchmark arms on the external sites (0.11.0)

@@ -10,7 +10,9 @@ anchor of 0.6.0 was specified in a brief and recorded here afterwards (`features
 2026-12-13 from the tests that already held it); the two methods of 0.7.0 were specified in briefs before their code
 and recorded here (`features/scale-free-anchor/`, `features/imputed-anchor/`); the censored predictive of 0.8.0 was
 specified in a brief before its code and is in `features/anchor-predictive/`. The report of the benchmark arms on the
-fines-counted external sites, `external_report()`, was designed in `features/external-report/` before its code.
+fines-counted external sites, `external_report()`, was designed in `features/external-report/` before its code. The
+mine hypotheses of 0.12.0 were tested as research code first, under a declaration written before any size of the test
+sites was scored, and their requirements are in `features/mine-hypotheses/`.
 
 ## Problem and non-goals
 
@@ -82,6 +84,7 @@ One acceptance criterion per method, each held by a named test in `features/ladd
 | Scale-free Kuznetsov anchor (0.7.0) | a method of this package | the scale-free identity holds on every blast with geometry, no diameter read; kill criterion `SCALE_FREE_KILL` (`features/scale-free-anchor/`) |
 | Shrunk anchor with an imputed diameter (0.7.0) | a method of this package | equals the transfer form on every blast with geometry, answers every blast; kill criterion `IMPUTED_KILL` (`features/imputed-anchor/`) |
 | Censored predictive of the shrunk anchor (0.8.0) | a method of this package | the median equals every point, no point moves, the t distribution function and quantile match the reference to 1e-10 and 1e-8; kill criterion `PREDICTIVE_KILL` (`features/anchor-predictive/`) |
+| Mine hypotheses (0.12.0) | a method of this package; Kuznetsov's design term | equal to the tested research code to 1e-9; the declared test supports its stated uncertainty and refutes its point against the mean of the measured blasts (`features/mine-hypotheses/`) |
 | Null and oracle | controls | they bracket every protocol |
 
 ## Cases

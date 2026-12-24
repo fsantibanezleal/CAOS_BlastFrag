@@ -1,0 +1,1345 @@
+{
+ "schema": "blastfrag.mine-hypotheses-test/v1",
+ "declared": {
+  "on": "2026-12-24",
+  "sha256": "e000e3d7e125c1fbc45b6ebcb4b3be43434043321ba8ade50c68a552ebaa592d",
+  "training": {
+   "blasts": 768,
+   "sites": 97
+  },
+  "test": {
+   "sites": 37,
+   "blasts": 264,
+   "papers": 22,
+   "sites_partly_read": 5
+  },
+  "draws": 40,
+  "resamples": 10000,
+  "level": 0.9
+ },
+ "measured": [
+  0,
+  1,
+  2,
+  3,
+  5,
+  8,
+  12,
+  20
+ ],
+ "sites": [
+  37,
+  25,
+  24,
+  20,
+  14,
+  8,
+  6,
+  2
+ ],
+ "errors": {
+  "mine-hypotheses": [
+   0.467,
+   0.298,
+   0.274,
+   0.247,
+   0.227,
+   0.242,
+   0.244,
+   0.32
+  ],
+  "mine-hypotheses-without-the-facts": [
+   0.517,
+   0.305,
+   0.278,
+   0.252,
+   0.231,
+   0.248,
+   0.243,
+   0.321
+  ],
+  "mean-of-measured": [
+   null,
+   0.322,
+   0.288,
+   0.249,
+   0.228,
+   0.241,
+   0.262,
+   0.348
+  ],
+  "back-solved-rock-factor": [
+   null,
+   0.328,
+   0.291,
+   0.256,
+   0.251,
+   0.285,
+   0.301,
+   0.389
+  ],
+  "shrunk-anchor-imputed": [
+   0.53,
+   0.313,
+   0.289,
+   0.259,
+   0.24,
+   0.252,
+   0.263,
+   0.333
+  ],
+  "random-forest": [
+   0.418,
+   0.363,
+   0.328,
+   0.271,
+   0.251,
+   0.257,
+   0.273,
+   0.333
+  ],
+  "random-forest-third": [
+   0.418,
+   0.338,
+   0.303,
+   0.258,
+   0.237,
+   0.245,
+   0.257,
+   0.331
+  ],
+  "gradient-boosting": [
+   0.431,
+   0.334,
+   0.299,
+   0.262,
+   0.247,
+   0.257,
+   0.261,
+   0.324
+  ],
+  "gaussian-process": [
+   0.437,
+   0.35,
+   0.317,
+   0.282,
+   0.25,
+   0.251,
+   0.251,
+   0.314
+  ],
+  "mean-rock-factor": [
+   0.457,
+   0.328,
+   0.291,
+   0.256,
+   0.251,
+   0.285,
+   0.301,
+   0.389
+  ],
+  "random-forest-own-blasts": [
+   null,
+   null,
+   null,
+   null,
+   0.221,
+   0.231,
+   0.248,
+   0.302
+  ],
+  "gaussian-process-own-blasts": [
+   null,
+   null,
+   null,
+   null,
+   0.221,
+   0.242,
+   0.249,
+   0.317
+  ]
+ },
+ "coverage": [
+  0.876,
+  0.872,
+  0.886,
+  0.896,
+  0.893,
+  0.883,
+  0.898,
+  0.911
+ ],
+ "crps": {
+  "mine-hypotheses": [
+   0.331,
+   0.218,
+   0.197,
+   0.177,
+   0.164,
+   0.176,
+   0.169,
+   0.219
+  ],
+  "mean-of-measured": [
+   null,
+   0.239,
+   0.21,
+   0.184,
+   0.171,
+   0.179,
+   0.191,
+   0.245
+  ],
+  "back-solved-rock-factor": [
+   null,
+   0.243,
+   0.213,
+   0.189,
+   0.186,
+   0.21,
+   0.218,
+   0.273
+  ]
+ },
+ "questions": [
+  {
+   "id": "predictive",
+   "measured": [
+    1,
+    2,
+    3
+   ],
+   "sites": 25,
+   "outcome": "supported",
+   "outcome_by_paper": "supported",
+   "coverage": 0.885,
+   "coverage_rule": [
+    0.8,
+    0.97
+   ],
+   "comparisons": [
+    {
+     "score": "crps",
+     "method": "mean-of-measured",
+     "rule": "interval below zero",
+     "difference": -0.0154,
+     "interval": [
+      -0.0299,
+      -0.0032
+     ],
+     "interval_by_paper": [
+      -0.0302,
+      -0.0035
+     ],
+     "holds": true
+    },
+    {
+     "score": "crps",
+     "method": "back-solved-rock-factor",
+     "rule": "interval below zero",
+     "difference": -0.0191,
+     "interval": [
+      -0.0364,
+      -0.0025
+     ],
+     "interval_by_paper": [
+      -0.0321,
+      -0.0046
+     ],
+     "holds": true
+    }
+   ]
+  },
+  {
+   "id": "none",
+   "measured": [
+    0
+   ],
+   "sites": 37,
+   "outcome": "supported",
+   "outcome_by_paper": "refuted",
+   "comparisons": [
+    {
+     "score": "error",
+     "method": "mine-hypotheses-without-the-facts",
+     "rule": "interval below zero",
+     "difference": -0.0492,
+     "interval": [
+      -0.1012,
+      -0.004
+     ],
+     "interval_by_paper": [
+      -0.1094,
+      0.0004
+     ],
+     "lower_at": 21,
+     "holds": true
+    },
+    {
+     "score": "error",
+     "method": "shrunk-anchor-imputed",
+     "rule": "interval below zero",
+     "difference": -0.0626,
+     "interval": [
+      -0.13,
+      -0.0032
+     ],
+     "interval_by_paper": [
+      -0.145,
+      0.0159
+     ],
+     "lower_at": 19,
+     "holds": true
+    }
+   ]
+  },
+  {
+   "id": "few",
+   "measured": [
+    1,
+    2,
+    3
+   ],
+   "sites": 25,
+   "outcome": "refuted",
+   "outcome_by_paper": "partial",
+   "comparisons": [
+    {
+     "score": "error",
+     "method": "mean-of-measured",
+     "rule": "interval below zero",
+     "difference": -0.0155,
+     "interval": [
+      -0.0355,
+      0.0015
+     ],
+     "interval_by_paper": [
+      -0.0353,
+      -0.0005
+     ],
+     "lower_at": 16,
+     "holds": false
+    },
+    {
+     "score": "error",
+     "method": "back-solved-rock-factor",
+     "rule": "interval below zero",
+     "difference": -0.0199,
+     "interval": [
+      -0.0447,
+      0.0027
+     ],
+     "interval_by_paper": [
+      -0.0396,
+      0.0012
+     ],
+     "lower_at": 14,
+     "holds": false
+    },
+    {
+     "score": "error",
+     "method": "shrunk-anchor-imputed",
+     "rule": "mean below zero",
+     "difference": -0.0157,
+     "interval": [
+      -0.0358,
+      0.0016
+     ],
+     "interval_by_paper": [
+      -0.0365,
+      0.0018
+     ],
+     "lower_at": 15,
+     "holds": true
+    },
+    {
+     "score": "error",
+     "method": "random-forest",
+     "rule": "mean below zero",
+     "difference": -0.0529,
+     "interval": [
+      -0.0777,
+      -0.03
+     ],
+     "interval_by_paper": [
+      -0.0848,
+      -0.0294
+     ],
+     "lower_at": 20,
+     "holds": true
+    },
+    {
+     "score": "error",
+     "method": "random-forest-third",
+     "rule": "mean below zero",
+     "difference": -0.0296,
+     "interval": [
+      -0.049,
+      -0.0129
+     ],
+     "interval_by_paper": [
+      -0.0519,
+      -0.014
+     ],
+     "lower_at": 19,
+     "holds": true
+    },
+    {
+     "score": "error",
+     "method": "gradient-boosting",
+     "rule": "mean below zero",
+     "difference": -0.0257,
+     "interval": [
+      -0.0467,
+      -0.0071
+     ],
+     "interval_by_paper": [
+      -0.0462,
+      -0.0093
+     ],
+     "lower_at": 16,
+     "holds": true
+    },
+    {
+     "score": "error",
+     "method": "gaussian-process",
+     "rule": "mean below zero",
+     "difference": -0.0441,
+     "interval": [
+      -0.0836,
+      -0.0097
+     ],
+     "interval_by_paper": [
+      -0.0903,
+      -0.0095
+     ],
+     "lower_at": 15,
+     "holds": true
+    },
+    {
+     "score": "error",
+     "method": "mean-rock-factor",
+     "rule": "mean below zero",
+     "difference": -0.0199,
+     "interval": [
+      -0.0447,
+      0.0027
+     ],
+     "interval_by_paper": [
+      -0.0396,
+      0.0012
+     ],
+     "lower_at": 14,
+     "holds": true
+    }
+   ]
+  },
+  {
+   "id": "many",
+   "measured": [
+    5,
+    8,
+    12,
+    20
+   ],
+   "sites": 14,
+   "outcome": "refuted",
+   "outcome_by_paper": "partial",
+   "comparisons": [
+    {
+     "score": "error",
+     "method": "mean-of-measured",
+     "rule": "interval below zero",
+     "difference": -0.0031,
+     "interval": [
+      -0.0156,
+      0.0087
+     ],
+     "interval_by_paper": [
+      -0.0182,
+      0.0087
+     ],
+     "lower_at": 6,
+     "holds": false
+    },
+    {
+     "score": "error",
+     "method": "back-solved-rock-factor",
+     "rule": "interval below zero",
+     "difference": -0.0279,
+     "interval": [
+      -0.063,
+      0.0026
+     ],
+     "interval_by_paper": [
+      -0.0445,
+      -0.0058
+     ],
+     "lower_at": 8,
+     "holds": false
+    },
+    {
+     "score": "error",
+     "method": "shrunk-anchor-imputed",
+     "rule": "mean below zero",
+     "difference": -0.0155,
+     "interval": [
+      -0.0264,
+      -0.0052
+     ],
+     "interval_by_paper": [
+      -0.0271,
+      -0.0044
+     ],
+     "lower_at": 10,
+     "holds": true
+    },
+    {
+     "score": "error",
+     "method": "random-forest",
+     "rule": "mean below zero",
+     "difference": -0.0244,
+     "interval": [
+      -0.0503,
+      -0.001
+     ],
+     "interval_by_paper": [
+      -0.0574,
+      -0.0018
+     ],
+     "lower_at": 9,
+     "holds": true
+    },
+    {
+     "score": "error",
+     "method": "random-forest-third",
+     "rule": "mean below zero",
+     "difference": -0.0123,
+     "interval": [
+      -0.0269,
+      0.0022
+     ],
+     "interval_by_paper": [
+      -0.0293,
+      0.0003
+     ],
+     "lower_at": 10,
+     "holds": true
+    },
+    {
+     "score": "error",
+     "method": "gradient-boosting",
+     "rule": "mean below zero",
+     "difference": -0.0229,
+     "interval": [
+      -0.0421,
+      -0.0052
+     ],
+     "interval_by_paper": [
+      -0.0438,
+      -0.0063
+     ],
+     "lower_at": 9,
+     "holds": true
+    },
+    {
+     "score": "error",
+     "method": "gaussian-process",
+     "rule": "mean below zero",
+     "difference": -0.025,
+     "interval": [
+      -0.0479,
+      -0.0054
+     ],
+     "interval_by_paper": [
+      -0.043,
+      -0.0061
+     ],
+     "lower_at": 9,
+     "holds": true
+    },
+    {
+     "score": "error",
+     "method": "mean-rock-factor",
+     "rule": "mean below zero",
+     "difference": -0.0279,
+     "interval": [
+      -0.063,
+      0.0026
+     ],
+     "interval_by_paper": [
+      -0.0445,
+      -0.0058
+     ],
+     "lower_at": 8,
+     "holds": true
+    },
+    {
+     "score": "error",
+     "method": "random-forest-own-blasts",
+     "rule": "interval below 0.02",
+     "difference": 0.0074,
+     "interval": [
+      -0.0024,
+      0.0183
+     ],
+     "interval_by_paper": [
+      0.0015,
+      0.0124
+     ],
+     "lower_at": 7,
+     "holds": true
+    },
+    {
+     "score": "error",
+     "method": "gaussian-process-own-blasts",
+     "rule": "interval below 0.02",
+     "difference": 0.0059,
+     "interval": [
+      -0.0025,
+      0.0152
+     ],
+     "interval_by_paper": [
+      -0.0014,
+      0.0144
+     ],
+     "lower_at": 8,
+     "holds": true
+    }
+   ]
+  }
+ ],
+ "by_site": [
+  {
+   "site": "Sungun copper mine, 120 km from Tabriz",
+   "deposit": "altered",
+   "country": "Iran",
+   "blasts": 15,
+   "size": 50,
+   "nothing_measured": 0.219,
+   "after_1": {
+    "mine-hypotheses": 0.176,
+    "mean-of-measured": 0.207,
+    "back-solved-rock-factor": 0.203
+   },
+   "after_5": {
+    "mine-hypotheses": 0.123,
+    "mean-of-measured": 0.162,
+    "back-solved-rock-factor": 0.162
+   }
+  },
+  {
+   "site": "PT Artamulia Tatapratama, Tanjung Belit jobsite, East Pit, Jambi",
+   "deposit": "clastic",
+   "country": "Indonesia",
+   "blasts": 7,
+   "size": 50,
+   "nothing_measured": 0.401,
+   "after_1": {
+    "mine-hypotheses": 0.49,
+    "mean-of-measured": 0.513,
+    "back-solved-rock-factor": 0.513
+   },
+   "after_5": {
+    "mine-hypotheses": 0.431,
+    "mean-of-measured": 0.437,
+    "back-solved-rock-factor": 0.437
+   }
+  },
+  {
+   "site": "La Virgen mining unit (San Simon), Huamachuco",
+   "deposit": "altered",
+   "country": "Peru",
+   "blasts": 6,
+   "size": 50,
+   "nothing_measured": 0.301,
+   "after_1": {
+    "mine-hypotheses": 0.316,
+    "mean-of-measured": 0.344,
+    "back-solved-rock-factor": 0.344
+   }
+  },
+  {
+   "site": "Terrafame open pit mine",
+   "deposit": "crystalline",
+   "country": "Finland",
+   "blasts": 7,
+   "size": 50,
+   "nothing_measured": 0.174,
+   "after_1": {
+    "mine-hypotheses": 0.218,
+    "mean-of-measured": 0.273,
+    "back-solved-rock-factor": 0.226
+   },
+   "after_5": {
+    "mine-hypotheses": 0.144,
+    "mean-of-measured": 0.2,
+    "back-solved-rock-factor": 0.188
+   }
+  },
+  {
+   "site": "Aykal Madencilik calcite quarry, Nigde",
+   "deposit": "carbonate",
+   "country": "Turkey",
+   "blasts": 2,
+   "size": 50,
+   "nothing_measured": 0.239
+  },
+  {
+   "site": "Emek Mozaik calcite quarry, Nigde",
+   "deposit": "carbonate",
+   "country": "Turkey",
+   "blasts": 2,
+   "size": 50,
+   "nothing_measured": 0.506
+  },
+  {
+   "site": "Has Mozaik calcite quarry, Nigde",
+   "deposit": "carbonate",
+   "country": "Turkey",
+   "blasts": 1,
+   "size": 50,
+   "nothing_measured": 0.29
+  },
+  {
+   "site": "Kolin Insaat calcite quarry, Nigde",
+   "deposit": "carbonate",
+   "country": "Turkey",
+   "blasts": 16,
+   "size": 50,
+   "nothing_measured": 0.417,
+   "after_1": {
+    "mine-hypotheses": 0.316,
+    "mean-of-measured": 0.269,
+    "back-solved-rock-factor": 0.57
+   },
+   "after_5": {
+    "mine-hypotheses": 0.211,
+    "mean-of-measured": 0.201,
+    "back-solved-rock-factor": 0.445
+   }
+  },
+  {
+   "site": "Orta Anadolu Madencilik calcite quarry, Nigde",
+   "deposit": "carbonate",
+   "country": "Turkey",
+   "blasts": 13,
+   "size": 50,
+   "nothing_measured": 0.445,
+   "after_1": {
+    "mine-hypotheses": 0.348,
+    "mean-of-measured": 0.342,
+    "back-solved-rock-factor": 0.425
+   },
+   "after_5": {
+    "mine-hypotheses": 0.316,
+    "mean-of-measured": 0.266,
+    "back-solved-rock-factor": 0.329
+   }
+  },
+  {
+   "site": "Sinpas Madencilik calcite quarry, Nigde",
+   "deposit": "carbonate",
+   "country": "Turkey",
+   "blasts": 14,
+   "size": 50,
+   "nothing_measured": 0.791,
+   "after_1": {
+    "mine-hypotheses": 0.486,
+    "mean-of-measured": 0.511,
+    "back-solved-rock-factor": 0.422
+   },
+   "after_5": {
+    "mine-hypotheses": 0.426,
+    "mean-of-measured": 0.402,
+    "back-solved-rock-factor": 0.333
+   }
+  },
+  {
+   "site": "Adana Cimento (ACS) Caldagi raw material quarry",
+   "deposit": "carbonate",
+   "country": "Turkey",
+   "blasts": 30,
+   "size": 50,
+   "nothing_measured": 0.508,
+   "after_1": {
+    "mine-hypotheses": 0.488,
+    "mean-of-measured": 0.581,
+    "back-solved-rock-factor": 0.617
+   },
+   "after_5": {
+    "mine-hypotheses": 0.426,
+    "mean-of-measured": 0.461,
+    "back-solved-rock-factor": 0.503
+   }
+  },
+  {
+   "site": "Soda Sanayi Karadiken raw material quarry",
+   "deposit": "carbonate",
+   "country": "Turkey",
+   "blasts": 33,
+   "size": 50,
+   "nothing_measured": 0.344,
+   "after_1": {
+    "mine-hypotheses": 0.295,
+    "mean-of-measured": 0.342,
+    "back-solved-rock-factor": 0.39
+   },
+   "after_5": {
+    "mine-hypotheses": 0.27,
+    "mean-of-measured": 0.264,
+    "back-solved-rock-factor": 0.294
+   }
+  },
+  {
+   "site": "El Abra mine, phases 13-14",
+   "deposit": "altered",
+   "country": "Chile",
+   "blasts": 4,
+   "size": 50,
+   "nothing_measured": 1.067,
+   "after_1": {
+    "mine-hypotheses": 0.517,
+    "mean-of-measured": 0.562,
+    "back-solved-rock-factor": 0.547
+   }
+  },
+  {
+   "site": "Limestone quarry Mine A (Kyushu)",
+   "deposit": "carbonate",
+   "country": "Japan",
+   "blasts": 4,
+   "size": 50,
+   "nothing_measured": 0.366,
+   "after_1": {
+    "mine-hypotheses": 0.477,
+    "mean-of-measured": 0.449,
+    "back-solved-rock-factor": 0.664
+   }
+  },
+  {
+   "site": "Limestone quarry Mine B (Kyushu)",
+   "deposit": "carbonate",
+   "country": "Japan",
+   "blasts": 2,
+   "size": 50,
+   "nothing_measured": 0.193
+  },
+  {
+   "site": "Limestone quarry Mine C (Kyushu)",
+   "deposit": "carbonate",
+   "country": "Japan",
+   "blasts": 1,
+   "size": 50,
+   "nothing_measured": 0.313
+  },
+  {
+   "site": "PT Atlas Citra Gemilang andesite quarry, Tanjung Jabung Barat, Jambi",
+   "deposit": "crystalline",
+   "country": "Indonesia",
+   "blasts": 1,
+   "size": 50,
+   "nothing_measured": 0.894
+  },
+  {
+   "site": "Liqhobong diamond mine",
+   "deposit": "crystalline",
+   "country": "Lesotho",
+   "blasts": 2,
+   "size": 50,
+   "nothing_measured": 0.177
+  },
+  {
+   "site": "Nasedkino gold deposit, Zabaykalsky Krai",
+   "deposit": null,
+   "country": "Russia",
+   "blasts": 2,
+   "size": 50,
+   "nothing_measured": 0.813
+  },
+  {
+   "site": "Cuajone mine (Southern Peru), phase 6B2, Torata, Moquegua",
+   "deposit": "altered",
+   "country": "Peru",
+   "blasts": 3,
+   "size": 80,
+   "nothing_measured": 0.308,
+   "after_1": {
+    "mine-hypotheses": 0.22,
+    "mean-of-measured": 0.218,
+    "back-solved-rock-factor": 0.218
+   }
+  },
+  {
+   "site": "PT Teguh Sinarabadi, Pit Lisat, Kutai Barat, East Kalimantan",
+   "deposit": "clastic",
+   "country": "Indonesia",
+   "blasts": 8,
+   "size": 50,
+   "nothing_measured": 0.421,
+   "after_1": {
+    "mine-hypotheses": 0.12,
+    "mean-of-measured": 0.08,
+    "back-solved-rock-factor": 0.072
+   },
+   "after_5": {
+    "mine-hypotheses": 0.06,
+    "mean-of-measured": 0.061,
+    "back-solved-rock-factor": 0.051
+   }
+  },
+  {
+   "site": "PT Bukit Asam, Pit TSBC, Tambang Air Laya, Tanjung Enim",
+   "deposit": "clastic",
+   "country": "Indonesia",
+   "blasts": 15,
+   "size": 80,
+   "nothing_measured": 0.692,
+   "after_1": {
+    "mine-hypotheses": 0.449,
+    "mean-of-measured": 0.486,
+    "back-solved-rock-factor": 0.491
+   },
+   "after_5": {
+    "mine-hypotheses": 0.382,
+    "mean-of-measured": 0.375,
+    "back-solved-rock-factor": 0.376
+   }
+  },
+  {
+   "site": "Espey colemanite open pit, Emet boron works (Eti Bor/Eti Maden), Kutahya",
+   "deposit": null,
+   "country": "Turkey",
+   "blasts": 1,
+   "size": 50,
+   "nothing_measured": 0.527
+  },
+  {
+   "site": "Tucari mine (Aruntani SAC), Carumas, Moquegua",
+   "deposit": "altered",
+   "country": "Peru",
+   "blasts": 5,
+   "size": 50,
+   "nothing_measured": 0.416,
+   "after_1": {
+    "mine-hypotheses": 0.242,
+    "mean-of-measured": 0.264,
+    "back-solved-rock-factor": 0.216
+   }
+  },
+  {
+   "site": "Karpuzkaya limestone quarry, Sehitkamil, Gaziantep",
+   "deposit": "carbonate",
+   "country": "Turkey",
+   "blasts": 1,
+   "size": 50,
+   "nothing_measured": 1.389
+  },
+  {
+   "site": "Eti Maden Kirka Sarikaya open pit",
+   "deposit": null,
+   "country": "Turkey",
+   "blasts": 18,
+   "size": 50,
+   "nothing_measured": 0.531,
+   "after_1": {
+    "mine-hypotheses": 0.16,
+    "mean-of-measured": 0.151,
+    "back-solved-rock-factor": 0.133
+   },
+   "after_5": {
+    "mine-hypotheses": 0.115,
+    "mean-of-measured": 0.122,
+    "back-solved-rock-factor": 0.105
+   }
+  },
+  {
+   "site": "Cebeci limestone district, Istanbul (Sultangazi), Cakirlar Madencilik quarry",
+   "deposit": "carbonate",
+   "country": "Turkey",
+   "blasts": 4,
+   "size": 50,
+   "nothing_measured": 0.208,
+   "after_1": {
+    "mine-hypotheses": 0.269,
+    "mean-of-measured": 0.277,
+    "back-solved-rock-factor": 0.369
+   }
+  },
+  {
+   "site": "Cebeci limestone district, Istanbul (Sultangazi), Dalbay Madencilik quarry",
+   "deposit": "carbonate",
+   "country": "Turkey",
+   "blasts": 8,
+   "size": 50,
+   "nothing_measured": 0.157,
+   "after_1": {
+    "mine-hypotheses": 0.202,
+    "mean-of-measured": 0.258,
+    "back-solved-rock-factor": 0.216
+   },
+   "after_5": {
+    "mine-hypotheses": 0.186,
+    "mean-of-measured": 0.162,
+    "back-solved-rock-factor": 0.159
+   }
+  },
+  {
+   "site": "Cebeci limestone district, Istanbul (Sultangazi), Deniz Madencilik quarry",
+   "deposit": "carbonate",
+   "country": "Turkey",
+   "blasts": 6,
+   "size": 50,
+   "nothing_measured": 0.398,
+   "after_1": {
+    "mine-hypotheses": 0.378,
+    "mean-of-measured": 0.434,
+    "back-solved-rock-factor": 0.419
+   }
+  },
+  {
+   "site": "Cebeci limestone district, Istanbul (Sultangazi), Erler Madencilik quarry",
+   "deposit": "carbonate",
+   "country": "Turkey",
+   "blasts": 1,
+   "size": 50,
+   "nothing_measured": 0.048
+  },
+  {
+   "site": "Cebeci limestone district, Istanbul (Sultangazi), Ozyurt Madencilik quarry",
+   "deposit": "carbonate",
+   "country": "Turkey",
+   "blasts": 3,
+   "size": 50,
+   "nothing_measured": 0.145,
+   "after_1": {
+    "mine-hypotheses": 0.043,
+    "mean-of-measured": 0.059,
+    "back-solved-rock-factor": 0.017
+   }
+  },
+  {
+   "site": "PT Semen Padang limestone quarry, Front IV, Bukit Karang Putih, Padang",
+   "deposit": "carbonate",
+   "country": "Indonesia",
+   "blasts": 8,
+   "size": 50,
+   "nothing_measured": 0.839,
+   "after_1": {
+    "mine-hypotheses": 0.271,
+    "mean-of-measured": 0.203,
+    "back-solved-rock-factor": 0.157
+   },
+   "after_5": {
+    "mine-hypotheses": 0.159,
+    "mean-of-measured": 0.156,
+    "back-solved-rock-factor": 0.128
+   }
+  },
+  {
+   "site": "Aravadi limestone quarry (Bati Anadolu Cement, Izmir-Bornova)",
+   "deposit": "carbonate",
+   "country": "Turkey",
+   "blasts": 9,
+   "size": 50,
+   "nothing_measured": 0.655,
+   "after_1": {
+    "mine-hypotheses": 0.245,
+    "mean-of-measured": 0.189,
+    "back-solved-rock-factor": 0.273
+   },
+   "after_5": {
+    "mine-hypotheses": 0.159,
+    "mean-of-measured": 0.149,
+    "back-solved-rock-factor": 0.23
+   }
+  },
+  {
+   "site": "Ust Aravadi limestone quarry (Bati Anadolu Cement, Izmir-Bornova)",
+   "deposit": "carbonate",
+   "country": "Turkey",
+   "blasts": 10,
+   "size": 50,
+   "nothing_measured": 0.116,
+   "after_1": {
+    "mine-hypotheses": 0.17,
+    "mean-of-measured": 0.187,
+    "back-solved-rock-factor": 0.18
+   },
+   "after_5": {
+    "mine-hypotheses": 0.154,
+    "mean-of-measured": 0.151,
+    "back-solved-rock-factor": 0.148
+   }
+  },
+  {
+   "site": "Akyol quarry, Catalca, Istanbul",
+   "deposit": "carbonate",
+   "country": "Turkey",
+   "blasts": 4,
+   "size": 50,
+   "nothing_measured": 0.486,
+   "after_1": {
+    "mine-hypotheses": 0.345,
+    "mean-of-measured": 0.558,
+    "back-solved-rock-factor": 0.34
+   }
+  },
+  {
+   "site": "Haktas quarry, Cebeci, Istanbul",
+   "deposit": "carbonate",
+   "country": "Turkey",
+   "blasts": 1,
+   "size": 50,
+   "nothing_measured": 0.884
+  },
+  {
+   "site": "CV. Tekad Jaya limestone quarry, Halaban, Lima Puluh Kota, West Sumatra",
+   "deposit": "carbonate",
+   "country": "Indonesia",
+   "blasts": 5,
+   "size": 50,
+   "nothing_measured": 0.815,
+   "after_1": {
+    "mine-hypotheses": 0.338,
+    "mean-of-measured": 0.402,
+    "back-solved-rock-factor": 0.234
+   }
+  },
+  {
+   "site": "Bosung quarry (Ulsan)",
+   "deposit": null,
+   "country": "South Korea",
+   "blasts": 5,
+   "size": 50,
+   "nothing_measured": 0.361,
+   "after_1": {
+    "mine-hypotheses": 0.213,
+    "mean-of-measured": 0.112,
+    "back-solved-rock-factor": 0.206
+   }
+  },
+  {
+   "site": "Sanyang quarry (Jinhae)",
+   "deposit": null,
+   "country": "South Korea",
+   "blasts": 5,
+   "size": 50,
+   "nothing_measured": 0.44,
+   "after_1": {
+    "mine-hypotheses": 0.335,
+    "mean-of-measured": 0.48,
+    "back-solved-rock-factor": 0.449
+   }
+  }
+ ],
+ "released_prior": {
+  "protocol": "every site predicted from the mines of the other papers; the form was chosen on 95 of these sites",
+  "sites": [
+   129,
+   97,
+   92,
+   72,
+   48,
+   30,
+   17,
+   8
+  ],
+  "errors": {
+   "mine-hypotheses": [
+    0.427,
+    0.272,
+    0.246,
+    0.231,
+    0.197,
+    0.194,
+    0.188,
+    0.201
+   ],
+   "mean-of-measured": [
+    null,
+    0.307,
+    0.268,
+    0.252,
+    0.216,
+    0.207,
+    0.213,
+    0.236
+   ],
+   "back-solved-rock-factor": [
+    null,
+    0.305,
+    0.27,
+    0.257,
+    0.233,
+    0.232,
+    0.246,
+    0.276
+   ]
+  },
+  "coverage": [
+   0.906,
+   0.902,
+   0.896,
+   0.897,
+   0.907,
+   0.901,
+   0.913,
+   0.918
+  ],
+  "crps": {
+   "mine-hypotheses": [
+    0.307,
+    0.201,
+    0.18,
+    0.168,
+    0.142,
+    0.139,
+    0.133,
+    0.141
+   ],
+   "mean-of-measured": [
+    null,
+    0.23,
+    0.2,
+    0.189,
+    0.161,
+    0.153,
+    0.155,
+    0.166
+   ],
+   "back-solved-rock-factor": [
+    null,
+    0.231,
+    0.203,
+    0.193,
+    0.174,
+    0.17,
+    0.178,
+    0.192
+   ]
+  },
+  "comparisons": [
+   {
+    "question": "few",
+    "score": "error",
+    "method": "mean-of-measured",
+    "difference": -0.0281,
+    "interval": [
+     -0.0397,
+     -0.0171
+    ],
+    "interval_by_paper": [
+     -0.04,
+     -0.0173
+    ],
+    "sites": 97
+   },
+   {
+    "question": "few",
+    "score": "error",
+    "method": "back-solved-rock-factor",
+    "difference": -0.0255,
+    "interval": [
+     -0.0365,
+     -0.0147
+    ],
+    "interval_by_paper": [
+     -0.0366,
+     -0.0147
+    ],
+    "sites": 97
+   },
+   {
+    "question": "few",
+    "score": "crps",
+    "method": "mean-of-measured",
+    "difference": -0.0251,
+    "interval": [
+     -0.033,
+     -0.018
+    ],
+    "interval_by_paper": [
+     -0.0329,
+     -0.0179
+    ],
+    "sites": 97
+   },
+   {
+    "question": "few",
+    "score": "crps",
+    "method": "back-solved-rock-factor",
+    "difference": -0.0254,
+    "interval": [
+     -0.0326,
+     -0.0182
+    ],
+    "interval_by_paper": [
+     -0.0329,
+     -0.0181
+    ],
+    "sites": 97
+   },
+   {
+    "question": "many",
+    "score": "error",
+    "method": "mean-of-measured",
+    "difference": -0.0211,
+    "interval": [
+     -0.0314,
+     -0.0113
+    ],
+    "interval_by_paper": [
+     -0.0323,
+     -0.0109
+    ],
+    "sites": 48
+   },
+   {
+    "question": "many",
+    "score": "error",
+    "method": "back-solved-rock-factor",
+    "difference": -0.0398,
+    "interval": [
+     -0.056,
+     -0.0248
+    ],
+    "interval_by_paper": [
+     -0.0544,
+     -0.0265
+    ],
+    "sites": 48
+   },
+   {
+    "question": "many",
+    "score": "crps",
+    "method": "mean-of-measured",
+    "difference": -0.0216,
+    "interval": [
+     -0.0285,
+     -0.0149
+    ],
+    "interval_by_paper": [
+     -0.0293,
+     -0.0145
+    ],
+    "sites": 48
+   },
+   {
+    "question": "many",
+    "score": "crps",
+    "method": "back-solved-rock-factor",
+    "difference": -0.0347,
+    "interval": [
+     -0.0451,
+     -0.0248
+    ],
+    "interval_by_paper": [
+     -0.0437,
+     -0.0263
+    ],
+    "sites": 48
+   }
+  ]
+ }
+}

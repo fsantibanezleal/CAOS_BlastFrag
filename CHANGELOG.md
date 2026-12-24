@@ -2,6 +2,25 @@
 
 All notable changes to this project. Format follows Keep a Changelog; newest on top.
 
+## [0.12.000] - 2026-12-24
+
+The next blast of a mine from the few it has measured, with an uncertainty that depends on that mine. No existing arm, default
+set, prediction or benchmark artifact changes.
+
+### Added
+
+- `MineHypotheses` (`blastfrag/minehypotheses.py`): `predict(blasts, measured, deposit=, country=)` returns the point, the 90
+  percent interval and the whole distribution of ln x50 as a mixture over 450 hypotheses of how a mine behaves, reweighed by its
+  measured blasts; `beliefs(measured)` returns the weights. Method page `docs/methods/21_mine-hypotheses.md` (issue #68).
+- What a declared test on 37 unseen sites says of it, run once on 2026-12-24: the stated uncertainty after one to three measured
+  blasts is **supported** (CRPS 0.015 and 0.019 lower than normals at the mean of the measured blasts and at the back-solved rock factor;
+  coverage 88.5 percent); two facts known with nothing measured are supported with sites resampled and refuted with papers
+  resampled; a better point than the mean of the measured blasts is **refuted**, after 1 to 3 and after 5 to 20 blasts.
+- `data/mine_hypotheses_prior.json` (`blastfrag.mine-prior/v1`): what was learned from 1,058 blasts of 139 sites, without their rows.
+  The sources are in `docs/data/04_mine-hypotheses-sources.md`. `learn_mine_prior(mines)` learns the same from any set of mines.
+- `load_mine_hypotheses_test()`: every figure of that test as data, with the rule and the outcome of each comparison.
+- `blast_from_dimensions`: a `Blast` from burden, spacing, bench height and powder factor; what is left out stays unknown.
+
 ## [0.11.000] - 2026-12-23
 
 An arm that needs a hole diameter now reads the one the blast prints when the site registry has none, and one function

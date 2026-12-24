@@ -130,6 +130,26 @@ one fit at width 15 took more than six minutes against 1.9 s on one thread (2026
 default benchmark took 1,506 s of processor time on one thread (25 minutes; 2026-12-06) and, with every arm of
 0.8.0 and its extensions, 1,782 s (30 minutes; 2026-12-13); the width sweep about two.
 
+## The next blast of a mine, with its uncertainty (0.12.0)
+
+```python
+model = bf.MineHypotheses()
+shot = [bf.blast_from_dimensions(str(i), burden_m=3, spacing_m=3.5, bench_height_m=10, powder_factor_kg_m3=q, x50_m=x)
+        for i, (q, x) in enumerate([(0.50, 0.30), (0.55, 0.29), (0.50, 0.31)])]
+plan = bf.blast_from_dimensions("next", burden_m=3, spacing_m=3.5, bench_height_m=10, powder_factor_kg_m3=0.60)
+p = model.predict([plan], measured=shot, deposit="carbonate", country="Turkey")[0]
+p.x50_m, p.interval_90_m
+```
+
+`MineHypotheses` holds 450 hypotheses of how a mine behaves (how far its level sits, how strongly its sizes answer to the
+design, what like designs share, how much single blasts scatter), weighed by 1,058 blasts of 139 sites and weighed again by the
+blasts the mine has measured. Three sizes that agree give a narrow interval, three that differ a wide one. A test declared
+before scoring, on 37 sites no training data contained, supports the uncertainty it states after one to three measured blasts
+(lower CRPS than a normal at the mean of the measured blasts or at the back-solved rock factor; its 90 percent intervals
+held 88.5 percent of the blasts). **The same test refutes a better point** than the mean of the measured blasts: use it for the
+interval. See [the method page](docs/methods/21_mine-hypotheses.md) and [the sources of its
+prior](docs/data/04_mine-hypotheses-sources.md).
+
 ## The benchmark arms on the external sites (0.11.0)
 
 `bf.external_report()` scores every arm of the benchmark, fitted on the corpus alone, on the 32 blasts of the five

@@ -32,7 +32,7 @@ Quick start::
 
 from __future__ import annotations
 
-__version__ = "0.11.000"
+__version__ = "0.12.000"
 __all__ = [
     "__version__",
     # types
@@ -218,6 +218,16 @@ from .export import (  # noqa: E402
     predict_portable_interval,
 )
 from .external import external_report  # noqa: E402
+from .minehypotheses import (  # noqa: E402
+    DEPOSITS,
+    Mine,
+    MineHypotheses,
+    MinePrior,
+    blast_from_dimensions,
+    learn_mine_prior,
+    load_mine_hypotheses_test,
+    load_mine_prior,
+)
 from .pooling import (  # noqa: E402
     PooledRockFactor,
     k_shot_curve,
@@ -233,4 +243,7 @@ __all__ += [
     "predict_portable_interval",
     "PooledRockFactor", "k_shot_curve", "prior_sensitivity", "posterior_predictive_check",
     "ShrunkAnchor", "ShrunkAnchorTransfer", "ScaleFreeAnchor", "ShrunkAnchorImputed",
+    # one mine, its measured blasts, and what 139 other sites say about it
+    "MineHypotheses", "blast_from_dimensions", "DEPOSITS", "Mine", "MinePrior", "learn_mine_prior",
+    "load_mine_prior", "load_mine_hypotheses_test",
 ]

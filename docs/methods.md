@@ -47,6 +47,9 @@ the model fails, and records anything the source did not print.
 20. [The benchmark arms on the fines-counted external sites](methods/20_external-report.md): `external_report()`, every
     arm fitted on the corpus and scored on the 32 external blasts with the printed hole diameter and without it, and
     after 1 to 3 of a site's blasts are measured; a description of five sites, not a test of any method.
+21. [The mine hypotheses](methods/21_mine-hypotheses.md), a method of this package: the next blast of a mine from the few it has
+    measured, with an interval that depends on how alike they came out; learned from 139 sites. A declared test on 37 unseen sites
+    supports the stated uncertainty and refutes a better point than the mean of the measured blasts.
 
 ## The ladder at a glance
 

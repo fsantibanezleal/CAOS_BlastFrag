@@ -2,17 +2,6 @@
 
 All notable changes to this project. Format follows Keep a Changelog; newest on top.
 
-## [Unreleased]
-
-### Documentation
-
-- The page of the mine hypotheses measures what the reweighing alone is worth (section 6): after one to three measured blasts it
-  does not improve the average score, after five or more it brings a small gain, and the rest of the gain over the usual practices
-  comes from what other mines teach.
-- The same section tabulates, at the ten campaigns of the corpus, what happens when three measured blasts agree: the reweighed
-  interval holds fewer of the other blasts, 0.43 against 0.86 at Reocin. The pages say that almost all the blasts of the prior are
-  surface blasts, not all.
-
 ## [0.12.000] - 2026-12-24
 
 The next blast of a mine from the few it has measured, with an uncertainty that depends on that mine. No existing arm, default
@@ -31,6 +20,15 @@ set, prediction or benchmark artifact changes.
   The sources are in `docs/data/04_mine-hypotheses-sources.md`. `learn_mine_prior(mines)` learns the same from any set of mines.
 - `load_mine_hypotheses_test()`: every figure of that test as data, with the rule and the outcome of each comparison.
 - `blast_from_dimensions`: a `Blast` from burden, spacing, bench height and powder factor; what is left out stays unknown.
+
+### Documentation, after the release (in the repository, not in the package on PyPI)
+
+- The page of the mine hypotheses measures what the reweighing alone is worth (section 6): after one to three measured blasts it
+  does not improve the average score, after five or more it brings a small gain, and the rest of the gain over the usual practices
+  comes from what other mines teach.
+- The same section tabulates, at the ten campaigns of the corpus, what happens when three measured blasts agree: the reweighed
+  interval holds fewer of the other blasts, 0.43 against 0.86 at Reocin. The pages say that almost all the blasts of the prior are
+  surface blasts, not all.
 
 ## [0.11.000] - 2026-12-23
 

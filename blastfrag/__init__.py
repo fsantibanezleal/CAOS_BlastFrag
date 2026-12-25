@@ -32,7 +32,7 @@ Quick start::
 
 from __future__ import annotations
 
-__version__ = "0.13.000"
+__version__ = "0.14.000"
 __all__ = [
     "__version__",
     # types
@@ -228,6 +228,7 @@ from .minehypotheses import (  # noqa: E402
     load_mine_hypotheses_test,
     load_mine_prior,
 )
+from .partial import blasts_from_partial_dimensions  # noqa: E402
 from .passing import (  # noqa: E402
     PassingPrediction,
     load_passing_test,
@@ -243,6 +244,7 @@ from .pooling import (  # noqa: E402
 )
 from .scalefree import ScaleFreeAnchor  # noqa: E402
 from .sieved import sieved_report  # noqa: E402
+from .sizecurve import CurvePrediction, load_curve_test, predict_curve  # noqa: E402
 
 __all__ += [
     "BENCHMARK_SCHEMA", "KILL_CRITERION_DATA", "POOLED_KILL", "RESIDUAL_KILL",
@@ -255,4 +257,6 @@ __all__ += [
     "load_mine_prior", "load_mine_hypotheses_test",
     # the same mine, when it measures only the share of the pile passing one size
     "predict_passing", "PassingPrediction", "size_from_passing", "passing_from_size", "load_passing_test",
+    # the same mine, when it measures the whole size curve; and a design with a length nobody printed
+    "predict_curve", "CurvePrediction", "load_curve_test", "blasts_from_partial_dimensions",
 ]

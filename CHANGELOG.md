@@ -2,6 +2,22 @@
 
 All notable changes to this project. Format follows Keep a Changelog; newest on top.
 
+## [0.14.000] - 2026-12-25
+
+The whole size curve of the next blast of a mine, as a distribution, from the curves of the few it has measured. No existing prediction, prior or benchmark artifact changes.
+
+### Added
+
+- `predict_curve(blasts, measured, deposit=, country=)` (`blastfrag/sizecurve.py`): the size that any percent from 10 to 90 of the next pile will pass, its 90 percent interval and `chance(share, size)`. The median is that of the
+  mine hypotheses, as released; the shape is one spread above it and one under it, drawn towards the curves of the mine. Method page `docs/methods/23_whole-size-curve.md` (issue #84).
+- What a test on 19 unseen mines, declared on 2026-12-25 before scoring, says of it with one to three measured curves. The distribution over the whole curve is **supported** with mines resampled, narrowly against two of three usual practices (CRPS of the
+  logarithm of the size 0.246, which is 0.014, 0.039 and 0.015 lower; lower at 12 of the 19 mines; the 90 percent interval held 83.9 percent of the blasts, averaged over the mines), and **not supported** with papers resampled, where its bound stands at zero. The 80 and 90 percent sizes alone are
+  **supported** both ways. That the size itself is closer is **partial**, and not supported with papers resampled.
+- What was found after the test: a fourth practice, the rock factor solved from the measured blasts with the mean shape of their curves, is level with the method at those 19 mines. At four quarries
+  that sieved their fines it scored better (CRPS 0.141 against 0.163).
+- `blasts_from_partial_dimensions(designs)` (`blastfrag/partial.py`): the blasts of a mine whose burden, spacing or bench height was not written down, filled from the usual ratios and marked as filled.
+- `load_curve_test()`: every figure of that test as data, its first run, the same scores by group and the fourth practice, the last two computed afterwards.
+
 ## [0.13.000] - 2026-12-25
 
 The next blast of a mine that measures only the share of the pile passing one size. No existing prediction, prior or benchmark artifact

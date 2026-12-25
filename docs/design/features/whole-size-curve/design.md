@@ -30,4 +30,4 @@ A test was declared before scoring, on 19 mines neither the prior nor the spread
 ## Limits
 
 All 19 mines measured on photographs. The gain over the mean of the measured curves is in the first curve, and none of it in the fines. A fourth practice, the rock factor solved from the measured blasts with the mean shape of their curves,
-was declared in size only; scored as a distribution afterwards it is level with the method at the 19 mines, behind it at the 61 open ones and ahead of it at four quarries that sieved their fines (0.141 against 0.163).
+was declared in size only; scored as a distribution afterwards it is level with the method at the 19 mines, behind it at the 61 open ones and its sizes are closer at four quarries that sieved their fines (an error of 0.197 against 0.234; its CRPS is 0.141 against 0.163 with the scatter of the other quarries and 0.159 with that of the open mines).

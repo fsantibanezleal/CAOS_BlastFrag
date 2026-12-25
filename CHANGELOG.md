@@ -18,6 +18,11 @@ The whole size curve of the next blast of a mine, as a distribution, from the cu
 - `blasts_from_partial_dimensions(designs)` (`blastfrag/partial.py`): the blasts of a mine whose burden, spacing or bench height was not written down, filled from the usual ratios and marked as filled.
 - `load_curve_test()`: every figure of that test as data, its first run, the same scores by group and the fourth practice, the last two computed afterwards.
 
+### Documentation, after the release
+
+- At the four quarries that sieved their fines the fourth practice of the size curve gave closer sizes than `predict_curve` (an error of 0.197 against 0.234). Its better CRPS there (0.141 against 0.163) came in part from its width, taken from the
+  other three quarries. With the scatter it has at the mines that photograph, the width it was given in the declared test, its CRPS is 0.159, level with the method. `docs/methods/23_whole-size-curve.md` prints both widths.
+
 ## [0.13.000] - 2026-12-25
 
 The next blast of a mine that measures only the share of the pile passing one size. No existing prediction, prior or benchmark artifact

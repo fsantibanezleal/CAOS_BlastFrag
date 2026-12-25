@@ -116,7 +116,7 @@ a normal like the other three after the test, its CRPS is 0.2485 against 0.2465:
 came from, each predicted from the mines of the other papers, the same rule is clearly behind (0.240 against 0.215; 0.017 to 0.034 higher), but the method was chosen on those mines. So the declared claim holds against the three practices it named, and whether this method is better than the fourth is
 open.
 
-**At four quarries that sieved their fines the fourth practice did better.** Ouchterlony, Sanchidrian and Moser (2017) print the curves of 15 blasts at Barap, Vandle and Langasen, and Sanchidrian et al. (2022) those of 11 at El Aljibe. None of these curves is behind the two spreads.
+**At four quarries that sieved their fines the sizes of the fourth practice came closer.** Ouchterlony, Sanchidrian and Moser (2017) print the curves of 15 blasts at Barap, Vandle and Langasen, and Sanchidrian et al. (2022) those of 11 at El Aljibe. None of these curves is behind the two spreads.
 They are no test: they were scored after it, the four quarries were known, and their mean sizes are in the released prior, so each was scored with a prior learned from the other mines.
 
 | CRPS of the logarithm of the size, 20 to 80 percent, one or two curves measured | Barap | Vandle | Langasen | El Aljibe | Mean |
@@ -126,7 +126,18 @@ They are no test: they were scored after it, the four quarries were known, and t
 | Mean of the measured curves | 0.155 | 0.137 | 0.158 | 0.285 | 0.184 |
 | Rock factor solved from the measured blasts, with the mean shape of their curves | 0.155 | 0.142 | 0.096 | 0.169 | 0.141 |
 
-The mean sizes of these quarries follow Kuznetsov's equation: at 50 percent passing, where the shape plays no part, the rock factor scores 0.137 against 0.155. And at two of them, Langasen and El Aljibe, the fines have a longer tail than photographs show: their mean spreads are 1.2 to 1.5, where the 61 mines average 0.72. This method moves the spreads of a mine towards those
+The error of the logarithm of the size is 0.197 for the fourth practice, 0.234 for this method and 0.250 for the mean of the measured curves.
+
+**Part of the lead in the table is a width.** There the normal of the two practices is as wide as their errors scatter inside the other three quarries, which sieve too. The spreads of this method come from mines that photograph, where the same rule scatters almost twice as much:
+
+| Standard deviation of the logarithm of the size around the fourth practice, one mine at a time | 20 % | 35 % | 50 % | 65 % | 80 % |
+|---|---|---|---|---|---|
+| Inside the 61 mines the two spreads came from, all photographed | 0.424 | 0.372 | 0.337 | 0.327 | 0.320 |
+| Inside three of the four quarries, the mean of the four choices | 0.281 | 0.193 | 0.195 | 0.175 | 0.148 |
+
+Given the first row, as it was at the 19 mines, the fourth practice has a CRPS of 0.159 at these quarries (0.169, 0.160, 0.128 and 0.178), level with the 0.163 of this method, and its 90 percent interval holds 99.9 percent of the sizes. So its sizes are closer here whatever the width, and its distribution is better only for someone who already knows how piles scatter where they are sieved.
+
+The mean sizes of these quarries follow Kuznetsov's equation: at 50 percent passing, where the shape plays no part, the rock factor scores 0.137 against 0.155 with the scatter of the other quarries, and 0.152 with that of the mines that photograph. And at two of them, Langasen and El Aljibe, the fines have a longer tail than photographs show: their mean spreads are 1.2 to 1.5, where the 61 mines average 0.72. This method moves the spreads of a mine towards those
 of mines that photograph, and here that is the wrong way. Its 90 percent interval held 96 percent of the sizes, wider than it needs to be. **A mine that sieves its piles should score both on its own blasts before it relies on this one.**
 
 ## 4. Where the gain is, and where it is not
@@ -166,7 +177,7 @@ p.size_m(0.8), p.chance(0.8, 0.80)      # 0.682 m, 0.82
 
 ## 6. Limits
 
-- **It predicts what the photographs will say.** All 19 mines measured with image analysis (Split-Desktop at twelve, WipFrag at seven), which misses fines and what lies under the surface. None sieved, and at four quarries that did a simpler rule scored better (section 3). Holes of 38 mm or more.
+- **It predicts what the photographs will say.** All 19 mines measured with image analysis (Split-Desktop at twelve, WipFrag at seven), which misses fines and what lies under the surface. None sieved, and at four quarries that did, the sizes of a simpler rule came closer (section 3). Holes of 38 mm or more.
 - **The mines of the test**: eight in Indonesia, three in Turkey, three in Portugal, two in Nigeria, two in Ghana, one in Algeria. Two are gold mines. None carries the label of the altered deposits (porphyry, skarn, epithermal).
 - **One share of each blast had been scored at seven of the 19 the same day**, in the test of [the share passing one size](22_share-passing-one-size.md). At the other twelve every comparison with the three practices goes the same way, with means alone, and the fourth is closer than this method in size (0.279 against 0.285). The declaration states
   one more size that was seen before it, outside the range that is scored.

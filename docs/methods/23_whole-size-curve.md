@@ -68,8 +68,8 @@ A form with a random function in place of the two lines, with a full covariance 
 
 ## 3. The declared test
 
-The method, its eight numbers, the prior, the list of mines, three claims and the rule of each were fixed and hashed on 2026-12-25 before any curve was scored, and the test
-was run once. 19 mines, 125 blasts, [none of them among those the method learned from](../data/06_size-curve-sources.md), one to three curves measured. Scores are of the logarithm of the size, at the seven percents, averaged over up to ten
+The method, its eight numbers, the prior, the list of mines, three claims and the rule of each were fixed and hashed on 2026-12-25 before any curve was scored. The test
+was scored twice, as told below. 19 mines, 125 blasts, [none of them among those the method learned from](../data/06_size-curve-sources.md), one to three curves measured. Scores are of the logarithm of the size, at the seven percents, averaged over up to ten
 draws of the measured blasts, the blasts left out, the percents, the number of measured curves and the mines. Intervals: 90 percent, 10,000 resamples of mines; then of papers, the two papers of one
 author taken as one, 17 in all. `bf.load_curve_test()` returns every figure of this section and the next.
 
@@ -80,7 +80,7 @@ measured mean sizes with Cunningham's uniformity index; the same with the unifor
 |---|---|---|
 | **The distribution over the whole curve**, the main claim | **supported** with mines resampled, narrowly against two of the three; **not supported** with papers resampled | CRPS 0.246: 0.014 lower than the mean of the measured curves (0.027 to 0.0002), 0.039 lower than the rock factor with Cunningham's index (0.071 to 0.009), 0.015 lower than with the measured uniformity (0.029 to 0.001); lower at 12 of the 19 mines each time; the 90 percent interval held 83.9 percent of the blasts, averaged over the mines, and the rule asked for 80 to 97 |
 | **The size itself** over the whole curve | **partial**; not supported with papers resampled | error 0.333: 0.018 lower than the mean of the curves (0.036 lower to 0.002 higher), 0.059 lower than Cunningham's index (0.100 to 0.021), 0.019 lower than the measured uniformity (0.040 lower to 0.001 higher) |
-| **The distribution at 80 and 90 percent** alone, 16 mines | **supported** | CRPS 0.016 lower than the mean of the curves (0.031 to 0.003), 0.034 lower than Cunningham's index (0.045 to 0.022), 0.033 lower than the measured uniformity (0.065 to 0.006) |
+| **The distribution at 80 and 90 percent** alone, 16 mines | **supported** | CRPS 0.016 lower than the mean of the curves (0.031 to 0.003), 0.034 lower than Cunningham's index (0.046 to 0.022), 0.033 lower than the measured uniformity (0.065 to 0.006) |
 
 **With papers resampled the main claim stands at zero.** The interval against the mean of the measured curves ends at 0.00001 above it, and its side depends on the draw: in 40 repetitions of the resampling it ends below
 zero 13 times. With mines resampled it does so in all 40. The other five comparisons of the two supported claims keep their side in all 40, whichever is resampled.
@@ -126,15 +126,15 @@ They are no test: they were scored after it, the four quarries were known, and t
 | Mean of the measured curves | 0.155 | 0.137 | 0.158 | 0.285 | 0.184 |
 | Rock factor solved from the measured blasts, with the mean shape of their curves | 0.155 | 0.142 | 0.096 | 0.169 | 0.141 |
 
-The mean sizes of these quarries follow Kuznetsov's equation: at 50 percent passing, where the shape plays no part, the rock factor scores 0.137 against 0.155. And their fines have a longer tail than photographs show: the mean spreads of Langasen and El Aljibe are 1.2 to 1.5 where the 61 mines average 0.72. This method moves the spreads of a mine towards those
+The mean sizes of these quarries follow Kuznetsov's equation: at 50 percent passing, where the shape plays no part, the rock factor scores 0.137 against 0.155. And at two of them, Langasen and El Aljibe, the fines have a longer tail than photographs show: their mean spreads are 1.2 to 1.5, where the 61 mines average 0.72. This method moves the spreads of a mine towards those
 of mines that photograph, and here that is the wrong way. Its 90 percent interval held 96 percent of the sizes, wider than it needs to be. **A mine that sieves its piles should score both on its own blasts before it relies on this one.**
 
 ## 4. Where the gain is, and where it is not
 
 Computed after the outcomes were known, on the same scores. None of this is a claim.
 
-- **In the first curve.** With one curve measured the CRPS is 0.256 against 0.276 for the mean of the curves (19 mines). At the 13 mines with enough blasts for all three numbers of curves it is 0.237 against 0.256 with one,
-  0.220 against 0.230 with two and 0.211 against 0.213 with three: by then the two are level.
+- **In the first curve, against the mean of the curves.** With one curve measured the CRPS is 0.256 against 0.276 for the mean of the curves (19 mines). At the 13 mines with enough blasts for all three numbers of curves it is 0.237 against 0.256 with one,
+  0.220 against 0.230 with two and 0.211 against 0.213 with three: by then the two are level. Against the two solved rock factors it does not shrink that way: 0.035 and 0.010 with one curve at the 19 mines, 0.062 and 0.030 with three at the 13.
 - **In the middle and the blocks, not in the fines.** At 10 and 20 percent passing the CRPS is 0.002 above that of the mean of the measured curves (0.027 lower to 0.044 higher, 14 mines).
 - **The interval is a little narrow.** It held 84 percent and not 90. At four mines it held 53 to 72 percent.
 - **At the mines with a filled length too.** At the six mines whose burden, spacing or bench height nobody printed the CRPS is 0.233 against 0.250 for the mean of the curves; at the other 13, 0.253 against 0.265. What a missing length costs
@@ -172,7 +172,7 @@ p.size_m(0.8), p.chance(0.8, 0.80)      # 0.682 m, 0.82
   one more size that was seen before it, outside the range that is scored.
 - **From 10 to 90 percent, after one to three curves.** The function refuses other percents. It answers with nothing measured and with more curves, where no declared test covers it.
 - **Any one prediction can be far off.** The mean error of 0.33 in the logarithm is a factor of 1.4.
-- **Each percent is a distribution of its own.** The predicted sizes always grow with the percent. The ends of their intervals can cross at a mine whose fines are very steep: with a fine spread near 0.25 the interval
+- **Each percent is a distribution of its own.** The predicted sizes always grow with the percent. The ends of their intervals can cross at a mine whose fines have almost one size: with a fine spread near 0.25 the interval
   at 10 percent can end above the one at 20.
 
 ---

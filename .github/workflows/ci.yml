@@ -64,10 +64,13 @@ jobs:
           checks = [c for site in report.values() for c in site["checks"]]
           assert len(checks) == 15 and all(c["ok"] for c in checks), checks
 
-          # package data that is not a CSV: the prior of the mine hypotheses must be in the wheel
+          # package data that is not a CSV: the prior of the mine hypotheses and the tests' documents must be in the wheel
           plan = bf.blast_from_dimensions("p", burden_m=3, spacing_m=3.5, bench_height_m=10, powder_factor_kg_m3=0.5)
           low, high = bf.MineHypotheses().predict([plan])[0].interval_90_m
           assert 0 < low < high, (low, high)
+          share = bf.predict_passing([plan], [(plan, 0.8)], size_m=0.6)[0]
+          assert share.interval_90[0] < share.passing < share.interval_90[1], share
+          assert len(bf.load_passing_test()["questions"]) == 2
           print(f"OK: blastfrag {bf.__version__}, 97 blasts, {len(checks)} constraints verified")
           PY
 

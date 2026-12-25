@@ -2,6 +2,23 @@
 
 All notable changes to this project. Format follows Keep a Changelog; newest on top.
 
+## [0.13.000] - 2026-12-25
+
+The next blast of a mine that measures only the share of the pile passing one size. No existing prediction, prior or benchmark artifact
+changes.
+
+### Added
+
+- `predict_passing(blasts, measured, size_m=, deposit=, country=)` (`blastfrag/passing.py`): the share of the next blast's pile that will pass
+  the size, its 90 percent interval, the mean size it implies and `chance_of_at_least(share)`. The mine hypotheses and their prior are used as
+  released. `size_from_passing` and `passing_from_size` are the line both ways. Method page `docs/methods/22_share-passing-one-size.md` (issue #79).
+- What a declared test on 20 unseen mines says of it, run once on 2026-12-25 with one to three measured blasts: the predicted share is **supported** (error
+  10.7 points, 1.6 lower than the mean of the measured shares and 0.7 lower than a rock factor solved from them); its interval is
+  **refuted** (it held 73.5 percent of the blasts, under the 80 declared).
+- The interval that ships is wider than the tested one: it adds how much the steepness of the curves differs between mines and between blasts, two numbers read from the
+  printed curves of 61 other mines. No declared test covers it.
+- `load_passing_test()`: every figure of that test as data, and what the widened interval held afterwards.
+
 ## [0.12.000] - 2026-12-24
 
 The next blast of a mine from the few it has measured, with an uncertainty that depends on that mine. No existing arm, default

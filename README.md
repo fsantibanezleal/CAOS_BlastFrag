@@ -151,6 +151,22 @@ interval. Most of the gain comes from what the other mines teach; weighing the h
 improve the average score, and after five or more it brings a small gain. See [the method page](docs/methods/21_mine-hypotheses.md) and [the sources of its
 prior](docs/data/04_mine-hypotheses-sources.md).
 
+## A mine that measures only the share passing one size (0.13.0)
+
+```python
+shot = [(bf.blast_from_dimensions(str(i), burden_m=3, spacing_m=3.5, bench_height_m=6, powder_factor_kg_m3=q), share)
+        for i, (q, share) in enumerate([(0.30, 0.78), (0.33, 0.84)])]
+plan = bf.blast_from_dimensions("next", burden_m=3, spacing_m=3.5, bench_height_m=6, powder_factor_kg_m3=0.40)
+p = bf.predict_passing([plan], shot, size_m=0.60, deposit="crystalline", country="Indonesia")[0]
+p.passing, p.interval_90, p.chance_of_at_least(0.80)
+```
+
+Many mines report only the percent of the pile over the size their crusher or loader takes. `predict_passing` reads that number at the
+measured blasts and predicts it for the next one. A test declared before scoring, on 20 mines the released prior had not seen, supports the predicted
+share after one to three measured blasts: 1.6 points closer than the mean of the measured shares and 0.7 points closer than a rock factor solved
+from them. **The same test refuted the interval**, which held 73.5 percent of the blasts; the one that ships is wider and no declared test covers it. 18 of the 20
+mines are in Indonesia. See [the method page](docs/methods/22_share-passing-one-size.md).
+
 ## The benchmark arms on the external sites (0.11.0)
 
 `bf.external_report()` scores every arm of the benchmark, fitted on the corpus alone, on the 32 blasts of the five

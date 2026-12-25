@@ -1,0 +1,541 @@
+{
+ "schema": "blastfrag.passing-test/v1",
+ "declared": {
+  "on": "2026-12-25",
+  "sha256": "7a991b04dfe78ca5a165e61add09f2beedefbadb6472f83d81f12079e112775f",
+  "prior": "the released one",
+  "test": {
+   "sites": 20,
+   "blasts": 181,
+   "papers": 20,
+   "clusters": 16,
+   "sites_partly_read": 2,
+   "countries": {
+    "Indonesia": 18,
+    "Brazil": 1,
+    "Algeria": 1
+   },
+   "deposits": {
+    "clastic": 9,
+    "crystalline": 7,
+    "carbonate": 4
+   }
+  },
+  "draws": 40,
+  "resamples": 10000,
+  "level": 0.9
+ },
+ "measured": [
+  1,
+  2,
+  3
+ ],
+ "sites": [
+  20,
+  18,
+  18
+ ],
+ "errors": {
+  "mine-hypotheses": [
+   0.11835,
+   0.10426,
+   0.09966
+  ],
+  "mean-of-measured": [
+   0.13545,
+   0.12012,
+   0.11458
+  ],
+  "back-solved-rock-factor": [
+   0.12469,
+   0.11244,
+   0.10751
+  ],
+  "back-solved-rock-factor-cunningham": [
+   0.12266,
+   0.10969,
+   0.10579
+  ],
+  "random-forest": [
+   0.13517,
+   0.12142,
+   0.11449
+  ],
+  "random-forest-third": [
+   0.13477,
+   0.12026,
+   0.11373
+  ],
+  "gradient-boosting": [
+   0.13639,
+   0.12309,
+   0.11719
+  ]
+ },
+ "crps": {
+  "mine-hypotheses": [
+   0.08793,
+   0.07634,
+   0.07402
+  ],
+  "mean-of-measured": [
+   0.09965,
+   0.08748,
+   0.08418
+  ],
+  "back-solved-rock-factor": [
+   0.0925,
+   0.0812,
+   0.07897
+  ]
+ },
+ "coverage": [
+  0.716,
+  0.752,
+  0.754
+ ],
+ "error": 0.1069,
+ "questions": [
+  {
+   "id": "share",
+   "outcome": "supported",
+   "outcome_by_cluster": "supported",
+   "comparisons": [
+    {
+     "score": "error",
+     "method": "mean-of-measured",
+     "rule": "interval below zero",
+     "difference": -0.01589,
+     "interval": [
+      -0.02487,
+      -0.00775
+     ],
+     "interval_by_cluster": [
+      -0.02295,
+      -0.00655
+     ],
+     "lower_at": 15,
+     "holds": true
+    },
+    {
+     "score": "error",
+     "method": "back-solved-rock-factor",
+     "rule": "interval below zero",
+     "difference": -0.00672,
+     "interval": [
+      -0.01238,
+      -0.00156
+     ],
+     "interval_by_cluster": [
+      -0.01347,
+      -0.00188
+     ],
+     "lower_at": 13,
+     "holds": true
+    },
+    {
+     "score": "error",
+     "method": "back-solved-rock-factor-cunningham",
+     "rule": "difference below zero",
+     "difference": -0.00459,
+     "interval": [
+      -0.01165,
+      0.00186
+     ],
+     "interval_by_cluster": [
+      -0.01317,
+      0.00142
+     ],
+     "lower_at": 11,
+     "holds": true
+    },
+    {
+     "score": "error",
+     "method": "random-forest",
+     "rule": "difference below zero",
+     "difference": -0.01639,
+     "interval": [
+      -0.02451,
+      -0.00859
+     ],
+     "interval_by_cluster": [
+      -0.02387,
+      -0.00823
+     ],
+     "lower_at": 16,
+     "holds": true
+    },
+    {
+     "score": "error",
+     "method": "random-forest-third",
+     "rule": "difference below zero",
+     "difference": -0.01591,
+     "interval": [
+      -0.02272,
+      -0.00919
+     ],
+     "interval_by_cluster": [
+      -0.02223,
+      -0.00889
+     ],
+     "lower_at": 16,
+     "holds": true
+    },
+    {
+     "score": "error",
+     "method": "gradient-boosting",
+     "rule": "difference below zero",
+     "difference": -0.01778,
+     "interval": [
+      -0.02669,
+      -0.00984
+     ],
+     "interval_by_cluster": [
+      -0.02704,
+      -0.01018
+     ],
+     "lower_at": 17,
+     "holds": true
+    }
+   ]
+  },
+  {
+   "id": "predictive",
+   "outcome": "refuted",
+   "outcome_by_cluster": "refuted",
+   "coverage": 0.735,
+   "coverage_rule": [
+    0.8,
+    0.97
+   ],
+   "comparisons": [
+    {
+     "score": "crps",
+     "method": "mean-of-measured",
+     "rule": "interval below zero",
+     "difference": -0.01105,
+     "interval": [
+      -0.0171,
+      -0.00543
+     ],
+     "interval_by_cluster": [
+      -0.01591,
+      -0.00462
+     ],
+     "lower_at": 13,
+     "holds": true
+    },
+    {
+     "score": "crps",
+     "method": "back-solved-rock-factor",
+     "rule": "interval below zero",
+     "difference": -0.00491,
+     "interval": [
+      -0.00856,
+      -0.0015
+     ],
+     "interval_by_cluster": [
+      -0.00903,
+      -0.0019
+     ],
+     "lower_at": 14,
+     "holds": true
+    }
+   ]
+  }
+ ],
+ "by_site": [
+  {
+   "site": "bss-agm-pit-warute",
+   "deposit": "clastic",
+   "country": "Indonesia",
+   "blasts": 15,
+   "partly_read": false,
+   "error": {
+    "mine-hypotheses": 0.0881,
+    "mean-of-measured": 0.0784,
+    "back-solved-rock-factor": 0.09078
+   },
+   "coverage": 0.783
+  },
+  {
+   "site": "bukit-asam-banko-tengah",
+   "deposit": "clastic",
+   "country": "Indonesia",
+   "blasts": 8,
+   "partly_read": false,
+   "error": {
+    "mine-hypotheses": 0.03638,
+    "mean-of-measured": 0.02805,
+    "back-solved-rock-factor": 0.07866
+   },
+   "coverage": 1.0
+  },
+  {
+   "site": "selo-agung-setiaji",
+   "deposit": "crystalline",
+   "country": "Indonesia",
+   "blasts": 7,
+   "partly_read": false,
+   "error": {
+    "mine-hypotheses": 0.14985,
+    "mean-of-measured": 0.14891,
+    "back-solved-rock-factor": 0.18471
+   },
+   "coverage": 0.845
+  },
+  {
+   "site": "dempo-bangun-mitra",
+   "deposit": "crystalline",
+   "country": "Indonesia",
+   "blasts": 10,
+   "partly_read": false,
+   "error": {
+    "mine-hypotheses": 0.09387,
+    "mean-of-measured": 0.09697,
+    "back-solved-rock-factor": 0.09696
+   },
+   "coverage": 0.864
+  },
+  {
+   "site": "allied-indo-coal-jaya",
+   "deposit": "clastic",
+   "country": "Indonesia",
+   "blasts": 7,
+   "partly_read": false,
+   "error": {
+    "mine-hypotheses": 0.12306,
+    "mean-of-measured": 0.18214,
+    "back-solved-rock-factor": 0.12559
+   },
+   "coverage": 0.755
+  },
+  {
+   "site": "mhu-pit-badak",
+   "deposit": "clastic",
+   "country": "Indonesia",
+   "blasts": 14,
+   "partly_read": false,
+   "error": {
+    "mine-hypotheses": 0.06016,
+    "mean-of-measured": 0.06601,
+    "back-solved-rock-factor": 0.06014
+   },
+   "coverage": 0.423
+  },
+  {
+   "site": "trust-pit3",
+   "deposit": "clastic",
+   "country": "Indonesia",
+   "blasts": 8,
+   "partly_read": false,
+   "error": {
+    "mine-hypotheses": 0.13996,
+    "mean-of-measured": 0.17667,
+    "back-solved-rock-factor": 0.17042
+   },
+   "coverage": 0.826
+  },
+  {
+   "site": "pedraq-queimadas",
+   "deposit": "crystalline",
+   "country": "Brazil",
+   "blasts": 10,
+   "partly_read": false,
+   "error": {
+    "mine-hypotheses": 0.1352,
+    "mean-of-measured": 0.12071,
+    "back-solved-rock-factor": 0.12652
+   },
+   "coverage": 0.896
+  },
+  {
+   "site": "bintang-sumatera-pacific",
+   "deposit": "crystalline",
+   "country": "Indonesia",
+   "blasts": 9,
+   "partly_read": false,
+   "error": {
+    "mine-hypotheses": 0.1239,
+    "mean-of-measured": 0.2077,
+    "back-solved-rock-factor": 0.12755
+   },
+   "coverage": 0.848
+  },
+  {
+   "site": "chouf-amar",
+   "deposit": "carbonate",
+   "country": "Algeria",
+   "blasts": 15,
+   "partly_read": false,
+   "error": {
+    "mine-hypotheses": 0.16273,
+    "mean-of-measured": 0.16365,
+    "back-solved-rock-factor": 0.16621
+   },
+   "coverage": 0.665
+  },
+  {
+   "site": "unnamed-coal-overburden",
+   "deposit": "clastic",
+   "country": "Indonesia",
+   "blasts": 3,
+   "partly_read": false,
+   "error": {
+    "mine-hypotheses": 0.07293,
+    "mean-of-measured": 0.09847,
+    "back-solved-rock-factor": 0.06534
+   },
+   "coverage": 1.0
+  },
+  {
+   "site": "pama-topb",
+   "deposit": "clastic",
+   "country": "Indonesia",
+   "blasts": 20,
+   "partly_read": false,
+   "error": {
+    "mine-hypotheses": 0.07493,
+    "mean-of-measured": 0.08578,
+    "back-solved-rock-factor": 0.08166
+   },
+   "coverage": 0.297
+  },
+  {
+   "site": "pebana-pit1",
+   "deposit": "crystalline",
+   "country": "Indonesia",
+   "blasts": 5,
+   "partly_read": false,
+   "error": {
+    "mine-hypotheses": 0.04975,
+    "mean-of-measured": 0.07168,
+    "back-solved-rock-factor": 0.03454
+   },
+   "coverage": 1.0
+  },
+  {
+   "site": "atika-tunggal-mandiri",
+   "deposit": "crystalline",
+   "country": "Indonesia",
+   "blasts": 7,
+   "partly_read": false,
+   "error": {
+    "mine-hypotheses": 0.18461,
+    "mean-of-measured": 0.19959,
+    "back-solved-rock-factor": 0.19559
+   },
+   "coverage": 0.651
+  },
+  {
+   "site": "indocement-citeureup-quarry-d",
+   "deposit": "carbonate",
+   "country": "Indonesia",
+   "blasts": 8,
+   "partly_read": true,
+   "error": {
+    "mine-hypotheses": 0.04257,
+    "mean-of-measured": 0.05629,
+    "back-solved-rock-factor": 0.06524
+   },
+   "coverage": 0.984
+  },
+  {
+   "site": "koto-alam",
+   "deposit": "crystalline",
+   "country": "Indonesia",
+   "blasts": 8,
+   "partly_read": false,
+   "error": {
+    "mine-hypotheses": 0.15917,
+    "mean-of-measured": 0.17384,
+    "back-solved-rock-factor": 0.15645
+   },
+   "coverage": 0.374
+  },
+  {
+   "site": "indocement-palimanan",
+   "deposit": "carbonate",
+   "country": "Indonesia",
+   "blasts": 9,
+   "partly_read": true,
+   "error": {
+    "mine-hypotheses": 0.14129,
+    "mean-of-measured": 0.13887,
+    "back-solved-rock-factor": 0.13659
+   },
+   "coverage": 0.836
+  },
+  {
+   "site": "gundu-gundu-limestone",
+   "deposit": "carbonate",
+   "country": "Indonesia",
+   "blasts": 3,
+   "partly_read": false,
+   "error": {
+    "mine-hypotheses": 0.11543,
+    "mean-of-measured": 0.11867,
+    "back-solved-rock-factor": 0.117
+   },
+   "coverage": 0.333
+  },
+  {
+   "site": "asmin-koalindo-tuhup",
+   "deposit": "clastic",
+   "country": "Indonesia",
+   "blasts": 6,
+   "partly_read": false,
+   "error": {
+    "mine-hypotheses": 0.13633,
+    "mean-of-measured": 0.15987,
+    "back-solved-rock-factor": 0.14906
+   },
+   "coverage": 0.321
+  },
+  {
+   "site": "arkananta-menara-utara",
+   "deposit": "clastic",
+   "country": "Indonesia",
+   "blasts": 9,
+   "partly_read": false,
+   "error": {
+    "mine-hypotheses": 0.04785,
+    "mean-of-measured": 0.08372,
+    "back-solved-rock-factor": 0.04357
+   },
+   "coverage": 0.999
+  }
+ ],
+ "after_the_test": {
+  "what": "the interval widened by the spread of the curves; the share of a pile without blocks is read as 99.5 percent, in both columns",
+  "where": [
+   {
+    "id": "test",
+    "what": "the mines of the test",
+    "sites": 20,
+    "coverage_as_tested": 0.823,
+    "coverage": 0.9,
+    "crps_as_tested": 0.0766,
+    "crps": 0.0754
+   },
+   {
+    "id": "open-80",
+    "what": "mines the prior learned from, each predicted from the mines of the other papers, at their 80 percent size",
+    "sites": 61,
+    "coverage_as_tested": 0.869,
+    "coverage": 0.925,
+    "crps_as_tested": 0.0838,
+    "crps": 0.0836
+   },
+   {
+    "id": "open-95",
+    "what": "the ones of them whose curves reach that far, at their 95 percent size",
+    "sites": 32,
+    "coverage_as_tested": 0.855,
+    "coverage": 0.947,
+    "crps_as_tested": 0.0575,
+    "crps": 0.0575
+   }
+  ]
+ }
+}

@@ -32,7 +32,7 @@ Quick start::
 
 from __future__ import annotations
 
-__version__ = "0.12.000"
+__version__ = "0.13.000"
 __all__ = [
     "__version__",
     # types
@@ -228,6 +228,13 @@ from .minehypotheses import (  # noqa: E402
     load_mine_hypotheses_test,
     load_mine_prior,
 )
+from .passing import (  # noqa: E402
+    PassingPrediction,
+    load_passing_test,
+    passing_from_size,
+    predict_passing,
+    size_from_passing,
+)
 from .pooling import (  # noqa: E402
     PooledRockFactor,
     k_shot_curve,
@@ -246,4 +253,6 @@ __all__ += [
     # one mine, its measured blasts, and what 139 other sites say about it
     "MineHypotheses", "blast_from_dimensions", "DEPOSITS", "Mine", "MinePrior", "learn_mine_prior",
     "load_mine_prior", "load_mine_hypotheses_test",
+    # the same mine, when it measures only the share of the pile passing one size
+    "predict_passing", "PassingPrediction", "size_from_passing", "passing_from_size", "load_passing_test",
 ]

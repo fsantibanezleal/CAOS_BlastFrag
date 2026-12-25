@@ -12,14 +12,14 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from blastfrag import partial, sizecurve
+from blastfrag import load_fines_counted_sites, partial, sizecurve
 from blastfrag.minehypotheses import MineHypotheses, blast_from_dimensions, design_term
 from blastfrag.partial import USUAL, blasts_from_partial_dimensions
 from blastfrag.sizecurve import COARSE, FINE, SHARES, load_curve_test, predict_curve
 
 PARITY = json.loads((Path(__file__).parent / "data" / "sizecurve_parity.json").read_text("utf-8"))
 case_name = lambda c: f"{c['deposit']} {c['country']}"  # noqa: E731
-DOCUMENT = "4d926e4ace6be15e422016378add17833b05dc6f72fc676e0e0d9b192484001a"
+DOCUMENT = "53f465ccd811b003fa6412593b7a8eaee358075a496382a3518b67c8c3b3907f"
 PATTERN = dict(burden_m=5.0, spacing_m=5.8, bench_height_m=10.0)
 FACTS = dict(deposit="crystalline", country="Ghana")
 CURVES = [
@@ -318,6 +318,19 @@ def test_the_fourth_practice_is_level_at_the_test_and_behind_where_the_method_wa
     for c in fourth["comparisons"]:
         assert c["interval"][0] < 0 < c["interval"][1] and c["interval_by_paper"][1] > 0, c["id"]
     assert fourth["where_the_method_was_chosen"]["interval"][1] < 0
+
+
+def test_the_fourth_practice_is_ahead_at_the_quarries_that_sieved_their_fines():
+    sieved = load_curve_test()["after_the_test"]["fourth_practice"]["at_sieved_quarries"]
+    sites = sieved["by_site"]
+    assert {s["site"] for s in sites} <= {b.site for b in load_fines_counted_sites()}
+    assert len(sites) == sieved["sites"] == 4 and sum(s["blasts"] for s in sites) == sieved["blasts"] == 26
+    for method, mean in sieved["crps"].items():
+        assert np.mean([s["crps"][method] for s in sites]) == pytest.approx(mean, abs=2e-5), method
+    lower = sum(s["crps"]["size-curve"] < s["crps"]["mean-rock-factor"] for s in sites)
+    assert lower == sieved["lower_at"] == 1
+    order = ("mean-rock-factor", "size-curve", "mean-of-measured-curves")
+    assert sorted(sieved["crps"], key=sieved["crps"].get) == list(order)
 
 
 def test_the_sites_and_the_groups_average_to_the_scores():

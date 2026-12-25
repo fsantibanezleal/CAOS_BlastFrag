@@ -116,6 +116,19 @@ a normal like the other three after the test, its CRPS is 0.2485 against 0.2465:
 came from, each predicted from the mines of the other papers, the same rule is clearly behind (0.240 against 0.215; 0.017 to 0.034 higher), but the method was chosen on those mines. So the declared claim holds against the three practices it named, and whether this method is better than the fourth is
 open.
 
+**At four quarries that sieved their fines the fourth practice did better.** Ouchterlony, Sanchidrian and Moser (2017) print the curves of 15 blasts at Barap, Vandle and Langasen, and Sanchidrian et al. (2022) those of 11 at El Aljibe. None of these curves is behind the two spreads.
+They are no test: they were scored after it, the four quarries were known, and their mean sizes are in the released prior, so each was scored with a prior learned from the other mines.
+
+| CRPS of the logarithm of the size, 20 to 80 percent, one or two curves measured | Barap | Vandle | Langasen | El Aljibe | Mean |
+|---|---|---|---|---|---|
+| Blasts | 7 | 4 | 4 | 11 | 26 |
+| This method | 0.190 | 0.130 | 0.134 | 0.197 | 0.163 |
+| Mean of the measured curves | 0.155 | 0.137 | 0.158 | 0.285 | 0.184 |
+| Rock factor solved from the measured blasts, with the mean shape of their curves | 0.155 | 0.142 | 0.096 | 0.169 | 0.141 |
+
+The mean sizes of these quarries follow Kuznetsov's equation: at 50 percent passing, where the shape plays no part, the rock factor scores 0.137 against 0.155. And their fines have a longer tail than photographs show: the mean spreads of Langasen and El Aljibe are 1.2 to 1.5 where the 61 mines average 0.72. This method moves the spreads of a mine towards those
+of mines that photograph, and here that is the wrong way. Its 90 percent interval held 96 percent of the sizes, wider than it needs to be. **A mine that sieves its piles should score both on its own blasts before it relies on this one.**
+
 ## 4. Where the gain is, and where it is not
 
 Computed after the outcomes were known, on the same scores. None of this is a claim.
@@ -153,7 +166,7 @@ p.size_m(0.8), p.chance(0.8, 0.80)      # 0.682 m, 0.82
 
 ## 6. Limits
 
-- **It predicts what the photographs will say.** All 19 mines measured with image analysis (Split-Desktop at twelve, WipFrag at seven), which misses fines and what lies under the surface. None sieved. Holes of 38 mm or more.
+- **It predicts what the photographs will say.** All 19 mines measured with image analysis (Split-Desktop at twelve, WipFrag at seven), which misses fines and what lies under the surface. None sieved, and at four quarries that did a simpler rule scored better (section 3). Holes of 38 mm or more.
 - **The mines of the test**: eight in Indonesia, three in Turkey, three in Portugal, two in Nigeria, two in Ghana, one in Algeria. Two are gold mines. None carries the label of the altered deposits (porphyry, skarn, epithermal).
 - **One share of each blast had been scored at seven of the 19 the same day**, in the test of [the share passing one size](22_share-passing-one-size.md). At the other twelve every comparison with the three practices goes the same way, with means alone, and the fourth is closer than this method in size (0.279 against 0.285). The declaration states
   one more size that was seen before it, outside the range that is scored.
@@ -166,6 +179,8 @@ p.size_m(0.8), p.chance(0.8, 0.80)      # 0.682 m, 0.82
 
 ## Sources
 
+- F. Ouchterlony, J. A. Sanchidrian and P. Moser (2017). Percentile fragment size predictions for blasted rock and the fragmentation-energy fan. *Rock Mechanics and Rock Engineering* 50, 751-779. [doi:10.1007/s00603-016-1094-x](https://doi.org/10.1007/s00603-016-1094-x)
+- J. A. Sanchidrian, P. Segarra, F. Ouchterlony and S. Gomez (2022). The influential role of powder factor vs. delay in full-scale blasting: a perspective through the fragment size-energy fan. *Rock Mechanics and Rock Engineering* 55, 4209-4236. [doi:10.1007/s00603-022-02856-1](https://doi.org/10.1007/s00603-022-02856-1)
 - P. Rosin and E. Rammler (1933). The laws governing the fineness of powdered coal. *Journal of the Institute of Fuel* 7, 29-36.
 - C. V. B. Cunningham (1983). The Kuz-Ram model for prediction of fragmentation from blasting. *Proc. 1st Int. Symp. on Rock Fragmentation by Blasting*, Lulea, 439-453.
 - T. Gneiting and A. E. Raftery (2007). Strictly proper scoring rules, prediction, and estimation. *Journal of the American Statistical Association* 102(477), 359-378.

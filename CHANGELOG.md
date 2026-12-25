@@ -13,7 +13,8 @@ The whole size curve of the next blast of a mine, as a distribution, from the cu
 - What a test on 19 unseen mines, declared on 2026-12-25 before scoring, says of it with one to three measured curves. The distribution over the whole curve is **supported** with mines resampled, narrowly against two of three usual practices (CRPS of the
   logarithm of the size 0.246, which is 0.014, 0.039 and 0.015 lower; lower at 12 of the 19 mines; the 90 percent interval held 83.9 percent of the blasts, averaged over the mines), and **not supported** with papers resampled, where its bound stands at zero. The 80 and 90 percent sizes alone are
   **supported** both ways. That the size itself is closer is **partial**, and not supported with papers resampled.
-- What was found after the test: a fourth practice, the rock factor solved from the measured blasts with the mean shape of their curves, is level with the method at those 19 mines.
+- What was found after the test: a fourth practice, the rock factor solved from the measured blasts with the mean shape of their curves, is level with the method at those 19 mines. At four quarries
+  that sieved their fines it scored better (CRPS 0.141 against 0.163).
 - `blasts_from_partial_dimensions(designs)` (`blastfrag/partial.py`): the blasts of a mine whose burden, spacing or bench height was not written down, filled from the usual ratios and marked as filled.
 - `load_curve_test()`: every figure of that test as data, its first run, the same scores by group and the fourth practice, the last two computed afterwards.
 

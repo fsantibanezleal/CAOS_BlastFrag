@@ -1126,6 +1126,80 @@
     ],
     "lower_at": 43,
     "sites": 61
+   },
+   "at_sieved_quarries": {
+    "what": "the four quarries whose fines were sieved and whose papers print the curve of every blast, none of them behind the two spreads, each scored with a prior learned from the open mines without it; computed after the test, and no claim",
+    "sites": 4,
+    "blasts": 26,
+    "measured": [
+     1,
+     2
+    ],
+    "shares": [
+     0.2,
+     0.35,
+     0.5,
+     0.65,
+     0.8
+    ],
+    "error": {
+     "size-curve": 0.23382,
+     "mean-rock-factor": 0.1968,
+     "mean-of-measured-curves": 0.25005
+    },
+    "crps": {
+     "size-curve": 0.16272,
+     "mean-rock-factor": 0.14055,
+     "mean-of-measured-curves": 0.18362
+    },
+    "coverage": {
+     "size-curve": 0.96036,
+     "mean-rock-factor": 0.91517,
+     "mean-of-measured-curves": 0.88512
+    },
+    "lower_at": 1,
+    "by_site": [
+     {
+      "site": "Barap",
+      "blasts": 7,
+      "doi": "10.1007/s00603-016-1094-x",
+      "crps": {
+       "size-curve": 0.19001,
+       "mean-rock-factor": 0.15458,
+       "mean-of-measured-curves": 0.15455
+      }
+     },
+     {
+      "site": "Vandle",
+      "blasts": 4,
+      "doi": "10.1007/s00603-016-1094-x",
+      "crps": {
+       "size-curve": 0.13007,
+       "mean-rock-factor": 0.14212,
+       "mean-of-measured-curves": 0.13667
+      }
+     },
+     {
+      "site": "Langasen",
+      "blasts": 4,
+      "doi": "10.1007/s00603-016-1094-x",
+      "crps": {
+       "size-curve": 0.1338,
+       "mean-rock-factor": 0.09603,
+       "mean-of-measured-curves": 0.15784
+      }
+     },
+     {
+      "site": "ElAljibe2022",
+      "blasts": 11,
+      "doi": "10.1007/s00603-022-02856-1",
+      "crps": {
+       "size-curve": 0.19701,
+       "mean-rock-factor": 0.16947,
+       "mean-of-measured-curves": 0.28544
+      }
+     }
+    ]
    }
   },
   "bounds_below_zero": [

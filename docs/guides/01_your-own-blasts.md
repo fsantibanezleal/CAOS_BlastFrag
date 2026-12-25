@@ -32,6 +32,7 @@ envelope is the training range of each feature: `S/B` 1.00 to 1.75, `H/B` 1.33 t
 | You want | Use | Why |
 |---|---|---|
 | a mean size at a site none of the corpus campaigns resembles | `KuznetsovTransfer` fitted on the corpus | its only fitted quantity is a rock-factor line over nine sites, and it scored 0.298 held out by site |
+| the size curve of the next blast of a mine that measured a few | `predict_curve` | every percent from 10 to 90 with its uncertainty, tested on 19 unseen mines, where the rock factor solved from the measured blasts with their mean shape is level with it; see [the whole size curve](../methods/23_whole-size-curve.md) |
 | a full passing curve | `KuzRam` or `Swebrec` | the shape around the classical mean size; unvalidated, see [distributions](../methods/02_distributions.md) |
 | the published regression's answer | `PublishedRegression` | in sample for the corpus; its out-of-sample evidence is the two published hold-outs from the same sites |
 | a learned prediction | any learned arm, fitted on the corpus | their random-split scores (0.66 to 0.75) do not survive a site hold-out; treat them as interpolators between the corpus campaigns |

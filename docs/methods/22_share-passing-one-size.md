@@ -57,7 +57,7 @@ with $\hat p$ the predicted share. The share itself does not move.
 
 | Predicted share passing | 50 % | 70 % | 80 % | 90 % | 95 % | 99 % |
 |---|---|---|---|---|---|---|
-| Standard deviation added to $\ln x_{50}$ | 0 | 0.15 | 0.23 | 0.32 | 0.40 | 0.51 |
+| Standard deviation of the added error of $\ln x_{50}$ | 0 | 0.15 | 0.23 | 0.32 | 0.40 | 0.51 |
 
 ## 3. The declared test
 
@@ -69,7 +69,7 @@ of mines resampled (five quarries of one district are one cluster).
 | Question | Outcome | What was found, in points of share |
 |---|---|---|
 | **The share**, after 1 to 3 measured blasts | **supported**, mines or clusters resampled | error 10.7; 1.6 lower than the mean of the measured shares (0.8 to 2.5) and 0.7 lower than a rock factor solved from them (0.2 to 1.2) |
-| **The interval** | **refuted** | the distribution scores better than a normal at either of the two (CRPS 1.1 and 0.5 lower, both intervals below zero), but its 90 percent interval held 73.5 percent of the blasts, under the 80 declared |
+| **The interval**, the main claim of the declaration | **refuted** | the distribution scores better than a normal at either of the two (CRPS 1.1 and 0.5 lower, both intervals below zero), but its 90 percent interval held 73.5 percent of the blasts, under the 80 declared |
 
 | Measured blasts | 1 | 2 | 3 |
 |---|---|---|---|
@@ -102,14 +102,21 @@ Two things, both found on the same mines once they were open.
 | Mines the prior learned from, at their 80 percent size | 61 | 86.9 % | 92.5 % | 8.4 | 8.4 |
 | Those of them printed that far, at their 95 percent size | 32 | 85.5 % | 94.7 % | 5.8 | 5.8 |
 
+A simulation shows where the widened interval departs from its own model. Of ten million mines drawn from the prior, each with a steepness of its own, those that show the measured shares of an example have a next pile
+between two percents nine times in ten. In the two examples of
+[Fragmenta's notebook 07-06](https://github.com/fsantibanezleal/CAOS_Fragmenta/blob/main/notebooks/en/07-learning-at-a-new-mine/06-the-percent-under-one-size.ipynb) the lower end this
+method states is 5 to 7 points under that, and the upper end up to 2. The lower end has a reason: what is steady in the steepness of a mine is already in its measured shares and cancels on the way back, and the formula adds it
+again. The caution is kept: without the repeated part the interval held 87.1 percent of the blasts at the 20 mines, with it 90.0, at the same score. That part does not explain the upper end.
+
 **No declared test covers the widened interval.** The figures at the 20 mines were measured after they were opened. The two numbers of section 2 were read at the other 61, where each mine was predicted from the mines
 of the other papers. The widening buys coverage and not a better score: the CRPS moves by about a tenth of a point at most, with intervals that include zero, and at the 95 percent size the interval is now wider than it has to be.
 
 ## 5. Limits
 
-- **It answers for the kind of mine it was tested on**: 18 of the 20 are in Indonesia, nine of them coal overburden, seven quarries of andesite or another crystalline rock, four of limestone. No metal mine is among them. 13 of the 20
+- **It answers for the kind of mine it was tested on**: 18 of the 20 are in Indonesia. Of the 20, nine work coal overburden, seven are quarries of andesite or another crystalline rock and four of limestone. No metal mine is among them. 13 of the 20
   papers come from one university's journal. [Their list](../data/05_share-passing-sources.md).
 - **It predicts what the photographs will say.** 19 of the 20 measured with image analysis, which misses fines and often misses what lies under the surface.
+- **With nothing measured, or more than three blasts, nothing has tested it.** The function answers there too.
 - **One size.** The measured shares and the answer are at the same size. Two sizes per blast say how steep the curve is, and this method does not read that.
 - **An error of ten points is large.** It is what is left after one to three blasts; at single mines it went from 4 to 18 points.
 - **Most of the gain comes from what the other mines teach**, as section 6 of [the mine hypotheses](21_mine-hypotheses.md) measures for mean sizes; it was not measured again for shares.

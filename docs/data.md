@@ -12,3 +12,4 @@ the portable form fitted arms are exported in.
 4. [The sources of the mine hypotheses' prior](data/04_mine-hypotheses-sources.md), the papers and theses whose 1,058
    blasts of 139 sites it was learned from; only what was learned ships.
 5. [The sources of the test of the share passing one size](data/05_share-passing-sources.md), the 20 papers behind it.
+6. [The sources of the test of the whole size curve](data/06_size-curve-sources.md), the 18 papers and theses behind its 19 mines.

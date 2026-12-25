@@ -167,6 +167,22 @@ share after one to three measured blasts: 1.6 points closer than the mean of the
 from them. **The same test refuted the interval**, which held 73.5 percent of the blasts; the one that ships is wider and no declared test covers it. 18 of the 20
 mines are in Indonesia. See [the method page](docs/methods/22_share-passing-one-size.md).
 
+## A mine that measures the whole size curve (0.14.0)
+
+```python
+pattern = dict(burden_m=5, spacing_m=5.8, bench_height_m=10)
+shot = [bf.blast_from_dimensions(str(q), powder_factor_kg_m3=q, **pattern) for q in (0.62, 0.70)]
+curves = [{0.2: 0.16, 0.5: 0.41, 0.8: 0.82}, {0.2: 0.13, 0.5: 0.36, 0.8: 0.70}]     # share passing: size in metres
+plan = bf.blast_from_dimensions("next", powder_factor_kg_m3=0.80, **pattern)
+p = bf.predict_curve([plan], list(zip(shot, curves)), deposit="crystalline", country="Ghana")[0]
+p.size_m(0.8), p.interval_90_m(0.8), p.chance(0.8, 0.80)
+```
+
+A crusher asks for the 80 or 90 percent size, not for the mean. `predict_curve` reads the curves a mine has measured and gives any percent from 10 to 90 of the next pile, with its interval and the chance of meeting a size. A test declared
+before scoring, on 19 mines nothing here had learned from, supports that distribution over the whole curve and at 80 and 90 percent after one to three curves, against the mean of the measured curves and two rock factors
+solved from them. **It does not support that the size itself is closer**, and a fourth practice scored after the test, that rock factor with the mean measured shape, is level with the method at those mines. See
+[the method page](docs/methods/23_whole-size-curve.md). `blasts_from_partial_dimensions` builds the blasts of a mine whose burden, spacing or bench height nobody wrote down.
+
 ## The benchmark arms on the external sites (0.11.0)
 
 `bf.external_report()` scores every arm of the benchmark, fitted on the corpus alone, on the 32 blasts of the five

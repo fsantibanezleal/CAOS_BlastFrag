@@ -13,7 +13,7 @@ specified in a brief before its code and is in `features/anchor-predictive/`. Th
 fines-counted external sites, `external_report()`, was designed in `features/external-report/` before its code. The
 mine hypotheses of 0.12.0 were tested as research code first, under a declaration written before any size of the test
 sites was scored, and their requirements are in `features/mine-hypotheses/`. The share passing one size of 0.13.0 went the same way: a declared test
-of research code first, then `features/share-passing/`, then the code.
+of research code first, then `features/share-passing/`, then the code. So did the whole size curve of 0.14.0 (`features/whole-size-curve/`).
 
 ## Problem and non-goals
 
@@ -25,7 +25,7 @@ Non-goals, each something a reader could reasonably assume:
 
 - **A mechanistic simulator.** No discrete-element, grain-based or hybrid stress model is implemented; no engine
   or reference output for one was available.
-- **A validated passing curve.** No held dataset carries a measured size distribution, so the curve shapes
+- **A validated passing curve from the design alone.** The corpus carries no measured size distribution, so its curve shapes
   (Rosin-Rammler, Swebrec, the crush zone, the in-situ cap) are models, not validated predictions.
 - **Published constants that no held source prints.** The timing factor, the crush-zone branch constants and the
   in-situ cap are the caller's or declared choices of this package, labelled on every result.
@@ -87,6 +87,7 @@ One acceptance criterion per method, each held by a named test in `features/ladd
 | Censored predictive of the shrunk anchor (0.8.0) | a method of this package | the median equals every point, no point moves, the t distribution function and quantile match the reference to 1e-10 and 1e-8; kill criterion `PREDICTIVE_KILL` (`features/anchor-predictive/`) |
 | Mine hypotheses (0.12.0) | a method of this package; Kuznetsov's design term | equal to the tested research code to 1e-9; the declared test supports its stated uncertainty and refutes its point against the mean of the measured blasts (`features/mine-hypotheses/`) |
 | Share passing one size (0.13.0) | a method of this package; Rosin and Rammler's curve | equal to the tested research code to 1e-9, on the tested files; the declared test supports its share and refutes the interval it had (`features/share-passing/`) |
+| Whole size curve (0.14.0) | a method of this package; Rosin and Rammler's curve with a spread on each side of the mean size | equal to the tested research code to 1e-9, on the tested files; the declared test supports its distribution over the curve and at its coarse end, and not that its size is closer (`features/whole-size-curve/`) |
 | Null and oracle | controls | they bracket every protocol |
 
 ## Cases

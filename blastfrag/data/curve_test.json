@@ -29,6 +29,38 @@
   "resamples": 10000,
   "level": 0.9
  },
+ "first_run": {
+  "what": "the same test as it ran first: where a paper prints no mean size it was read from the two points nearest to half the pile and not from the two that enclose it, as the declaration says; every figure of this document comes from the reading the declaration states",
+  "blasts_read_otherwise": 6,
+  "largest_change_of_ln_x50": 0.021,
+  "outcomes": {
+   "predictive": "supported",
+   "size": "partial",
+   "coarse-end": "supported"
+  },
+  "outcomes_by_paper": {
+   "predictive": "supported",
+   "size": "not supported",
+   "coarse-end": "supported"
+  },
+  "main_comparison": {
+   "score": "crps",
+   "method": "mean-of-measured-curves",
+   "rule": "interval below zero",
+   "difference": -0.01386,
+   "interval": [
+    -0.02667,
+    -0.00026
+   ],
+   "interval_by_paper": [
+    -0.02687,
+    -1e-05
+   ],
+   "lower_at": 12,
+   "sites": 19,
+   "holds": true
+  }
+ },
  "shares": [
   0.1,
   0.2,
@@ -49,15 +81,15 @@
  ],
  "error": {
   "size-curve": {
-   "curve": 0.33265,
+   "curve": 0.33262,
    "by_share": [
-    0.50804,
-    0.48412,
-    0.40438,
-    0.3191,
-    0.30318,
-    0.3011,
-    0.21197
+    0.50797,
+    0.48404,
+    0.4044,
+    0.31899,
+    0.30316,
+    0.30109,
+    0.21198
    ]
   },
   "mean-of-measured-curves": {
@@ -65,180 +97,180 @@
    "by_share": [
     0.54052,
     0.47869,
-    0.44709,
-    0.35456,
+    0.44711,
+    0.35449,
     0.32614,
     0.32442,
     0.22434
    ]
   },
   "back-solved-rock-factor-cunningham": {
-   "curve": 0.39201,
+   "curve": 0.39211,
    "by_share": [
-    0.68677,
-    0.6153,
-    0.44151,
-    0.32465,
-    0.3275,
-    0.34119,
+    0.68705,
+    0.61526,
+    0.44154,
+    0.32474,
+    0.32764,
+    0.34133,
     0.29625
    ]
   },
   "back-solved-rock-factor-measured-index": {
-   "curve": 0.35123,
+   "curve": 0.35131,
    "by_share": [
-    0.55081,
-    0.50323,
-    0.40415,
-    0.32465,
-    0.31233,
-    0.31852,
-    0.33877
+    0.55135,
+    0.50334,
+    0.40416,
+    0.32474,
+    0.31237,
+    0.31838,
+    0.33866
    ]
   },
   "random-forest": {
-   "curve": 0.35389,
+   "curve": 0.3539,
    "by_share": [
-    0.54583,
-    0.47699,
-    0.43859,
-    0.34923,
-    0.33838,
-    0.32691,
+    0.54568,
+    0.47705,
+    0.4386,
+    0.34909,
+    0.3385,
+    0.32682,
     0.25271
    ]
   },
   "random-forest-third": {
-   "curve": 0.35174,
+   "curve": 0.35175,
    "by_share": [
-    0.54175,
-    0.46946,
-    0.43852,
-    0.3468,
-    0.33497,
-    0.3263,
+    0.5416,
+    0.46951,
+    0.43853,
+    0.34669,
+    0.33509,
+    0.32621,
     0.2498
    ]
   },
   "gradient-boosting": {
-   "curve": 0.34649,
+   "curve": 0.3465,
    "by_share": [
-    0.53535,
-    0.46081,
-    0.42857,
-    0.33846,
-    0.32721,
-    0.32139,
+    0.53526,
+    0.46086,
+    0.42859,
+    0.33834,
+    0.32733,
+    0.3213,
     0.2459
    ]
   },
   "mean-rock-factor": {
-   "curve": 0.33286,
+   "curve": 0.33288,
    "by_share": [
-    0.52957,
-    0.47885,
-    0.40483,
-    0.32465,
-    0.3097,
-    0.29169,
+    0.52948,
+    0.47893,
+    0.40486,
+    0.32474,
+    0.30965,
+    0.29163,
     0.21643
    ]
   }
  },
  "crps": {
   "size-curve": {
-   "curve": 0.24647,
+   "curve": 0.24648,
    "by_share": [
-    0.37294,
-    0.35947,
-    0.29928,
-    0.23459,
-    0.22769,
-    0.22357,
-    0.15855
+    0.37292,
+    0.35942,
+    0.29933,
+    0.23458,
+    0.22774,
+    0.22354,
+    0.15856
    ]
   },
   "mean-of-measured-curves": {
-   "curve": 0.26033,
+   "curve": 0.26032,
    "by_share": [
     0.39864,
     0.35281,
-    0.31658,
-    0.25822,
+    0.31659,
+    0.2581,
     0.2474,
     0.24582,
     0.17199
    ]
   },
   "back-solved-rock-factor-cunningham": {
-   "curve": 0.2853,
+   "curve": 0.28535,
    "by_share": [
-    0.50971,
-    0.44135,
+    0.50993,
+    0.44133,
     0.31522,
-    0.23696,
-    0.23678,
-    0.24792,
-    0.20944
+    0.23699,
+    0.23685,
+    0.24797,
+    0.20945
    ]
   },
   "back-solved-rock-factor-measured-index": {
-   "curve": 0.26094,
+   "curve": 0.26101,
    "by_share": [
-    0.40812,
-    0.35769,
-    0.29124,
-    0.23696,
-    0.23429,
-    0.24032,
-    0.25023
+    0.40866,
+    0.35784,
+    0.29128,
+    0.23699,
+    0.23427,
+    0.24021,
+    0.25014
    ]
   }
  },
  "coverage": {
   "size-curve": {
-   "curve": 0.83883,
+   "curve": 0.83851,
    "by_share": [
     0.85166,
-    0.76145,
-    0.77965,
-    0.83037,
-    0.82234,
+    0.76244,
+    0.77832,
+    0.82977,
+    0.82107,
     0.83174,
-    0.94134
+    0.94086
    ]
   },
   "mean-of-measured-curves": {
-   "curve": 0.88964,
+   "curve": 0.88959,
    "by_share": [
     0.87942,
     0.84899,
     0.83902,
-    0.89548,
+    0.89518,
     0.87745,
     0.8337,
     0.95904
    ]
   },
   "back-solved-rock-factor-cunningham": {
-   "curve": 0.87791,
+   "curve": 0.87764,
    "by_share": [
     0.77437,
     0.78359,
-    0.85892,
-    0.91293,
-    0.88093,
+    0.85848,
+    0.91241,
+    0.88058,
     0.87614,
     0.94385
    ]
   },
   "back-solved-rock-factor-measured-index": {
-   "curve": 0.89635,
+   "curve": 0.89598,
    "by_share": [
-    0.85375,
-    0.87541,
-    0.88698,
-    0.91293,
+    0.85252,
+    0.87398,
+    0.88751,
+    0.91241,
     0.88036,
     0.86875,
     0.88291
@@ -249,7 +281,7 @@
   {
    "id": "predictive",
    "outcome": "supported",
-   "outcome_by_paper": "supported",
+   "outcome_by_paper": "not supported",
    "coverage": 0.839,
    "coverage_rule": [
     0.8,
@@ -260,14 +292,14 @@
      "score": "crps",
      "method": "mean-of-measured-curves",
      "rule": "interval below zero",
-     "difference": -0.01386,
+     "difference": -0.01384,
      "interval": [
-      -0.02667,
-      -0.00026
+      -0.02665,
+      -0.00024
      ],
      "interval_by_paper": [
-      -0.02687,
-      -1e-05
+      -0.02685,
+      1e-05
      ],
      "lower_at": 12,
      "sites": 19,
@@ -277,14 +309,14 @@
      "score": "crps",
      "method": "back-solved-rock-factor-cunningham",
      "rule": "interval below zero",
-     "difference": -0.03882,
+     "difference": -0.03887,
      "interval": [
-      -0.07061,
-      -0.00921
+      -0.07065,
+      -0.00929
      ],
      "interval_by_paper": [
-      -0.07007,
-      -0.00781
+      -0.07009,
+      -0.0079
      ],
      "lower_at": 12,
      "sites": 19,
@@ -294,14 +326,14 @@
      "score": "crps",
      "method": "back-solved-rock-factor-measured-index",
      "rule": "interval below zero",
-     "difference": -0.01447,
+     "difference": -0.01452,
      "interval": [
-      -0.02911,
-      -0.00112
+      -0.02913,
+      -0.00118
      ],
      "interval_by_paper": [
-      -0.02751,
-      -0.00132
+      -0.02749,
+      -0.00139
      ],
      "lower_at": 12,
      "sites": 19,
@@ -312,20 +344,20 @@
   {
    "id": "size",
    "outcome": "partial",
-   "outcome_by_paper": "refuted",
+   "outcome_by_paper": "not supported",
    "comparisons": [
     {
      "score": "error",
      "method": "mean-of-measured-curves",
      "rule": "interval below zero",
-     "difference": -0.01753,
+     "difference": -0.01756,
      "interval": [
-      -0.03576,
-      0.00154
+      -0.03578,
+      0.00149
      ],
      "interval_by_paper": [
-      -0.03613,
-      0.00264
+      -0.03615,
+      0.0026
      ],
      "lower_at": 12,
      "sites": 19,
@@ -335,14 +367,14 @@
      "score": "error",
      "method": "back-solved-rock-factor-cunningham",
      "rule": "interval below zero",
-     "difference": -0.05936,
+     "difference": -0.05949,
      "interval": [
-      -0.10041,
-      -0.02137
+      -0.10049,
+      -0.02142
      ],
      "interval_by_paper": [
-      -0.10025,
-      -0.01944
+      -0.10035,
+      -0.01959
      ],
      "lower_at": 14,
      "sites": 19,
@@ -352,14 +384,14 @@
      "score": "error",
      "method": "back-solved-rock-factor-measured-index",
      "rule": "interval below zero",
-     "difference": -0.01858,
+     "difference": -0.01868,
      "interval": [
-      -0.03945,
-      0.00075
+      -0.03961,
+      0.00064
      ],
      "interval_by_paper": [
-      -0.03633,
-      1e-05
+      -0.03641,
+      -0.00011
      ],
      "lower_at": 13,
      "sites": 19,
@@ -369,14 +401,14 @@
      "score": "error",
      "method": "random-forest",
      "rule": "difference below zero",
-     "difference": -0.02125,
+     "difference": -0.02128,
      "interval": [
-      -0.03848,
-      -0.00516
+      -0.03847,
+      -0.0052
      ],
      "interval_by_paper": [
-      -0.03771,
-      -0.00469
+      -0.03773,
+      -0.00475
      ],
      "lower_at": 13,
      "sites": 19,
@@ -386,14 +418,14 @@
      "score": "error",
      "method": "random-forest-third",
      "rule": "difference below zero",
-     "difference": -0.01909,
+     "difference": -0.01913,
      "interval": [
-      -0.03535,
-      -0.00324
+      -0.03539,
+      -0.00329
      ],
      "interval_by_paper": [
-      -0.03461,
-      -0.00286
+      -0.03466,
+      -0.00291
      ],
      "lower_at": 14,
      "sites": 19,
@@ -403,14 +435,14 @@
      "score": "error",
      "method": "gradient-boosting",
      "rule": "difference below zero",
-     "difference": -0.01385,
+     "difference": -0.01388,
      "interval": [
-      -0.03203,
-      0.00311
+      -0.03208,
+      0.00308
      ],
      "interval_by_paper": [
-      -0.03174,
-      0.00424
+      -0.03175,
+      0.00417
      ],
      "lower_at": 14,
      "sites": 19,
@@ -420,14 +452,14 @@
      "score": "error",
      "method": "mean-rock-factor",
      "rule": "difference below zero",
-     "difference": -0.00021,
+     "difference": -0.00026,
      "interval": [
-      -0.01634,
-      0.01552
+      -0.01637,
+      0.01548
      ],
      "interval_by_paper": [
-      -0.01391,
-      0.01298
+      -0.01395,
+      0.01293
      ],
      "lower_at": 10,
      "sites": 19,
@@ -444,14 +476,14 @@
      "score": "crps",
      "method": "mean-of-measured-curves",
      "rule": "interval below zero",
-     "difference": -0.01637,
+     "difference": -0.01639,
      "interval": [
-      -0.03058,
-      -0.00295
+      -0.0306,
+      -0.00299
      ],
      "interval_by_paper": [
-      -0.02901,
-      -0.00367
+      -0.02902,
+      -0.00371
      ],
      "lower_at": 10,
      "sites": 16,
@@ -461,13 +493,13 @@
      "score": "crps",
      "method": "back-solved-rock-factor-cunningham",
      "rule": "interval below zero",
-     "difference": -0.03353,
+     "difference": -0.03361,
      "interval": [
-      -0.04541,
-      -0.02203
+      -0.04551,
+      -0.02206
      ],
      "interval_by_paper": [
-      -0.04589,
+      -0.04601,
       -0.02107
      ],
      "lower_at": 15,
@@ -478,13 +510,13 @@
      "score": "crps",
      "method": "back-solved-rock-factor-measured-index",
      "rule": "interval below zero",
-     "difference": -0.03266,
+     "difference": -0.03259,
      "interval": [
-      -0.06489,
+      -0.06468,
       -0.00615
      ],
      "interval_by_paper": [
-      -0.06337,
+      -0.06325,
       -0.00459
      ],
      "lower_at": 11,
@@ -524,18 +556,18 @@
    "one_share_scored_before": false,
    "design_filled": true,
    "error": {
-    "size-curve": 0.41812,
-    "mean-of-measured-curves": 0.42261,
-    "back-solved-rock-factor-cunningham": 0.57371,
-    "back-solved-rock-factor-measured-index": 0.45406
+    "size-curve": 0.41764,
+    "mean-of-measured-curves": 0.42201,
+    "back-solved-rock-factor-cunningham": 0.57457,
+    "back-solved-rock-factor-measured-index": 0.45465
    },
    "crps": {
-    "size-curve": 0.30011,
-    "mean-of-measured-curves": 0.29327,
-    "back-solved-rock-factor-cunningham": 0.40958,
-    "back-solved-rock-factor-measured-index": 0.3106
+    "size-curve": 0.30014,
+    "mean-of-measured-curves": 0.29266,
+    "back-solved-rock-factor-cunningham": 0.41008,
+    "back-solved-rock-factor-measured-index": 0.31147
    },
-   "coverage": 0.8
+   "coverage": 0.791
   },
   {
    "site": "fanalou-dolomite",
@@ -587,16 +619,16 @@
    "one_share_scored_before": false,
    "design_filled": true,
    "error": {
-    "size-curve": 0.53151,
-    "mean-of-measured-curves": 0.58202,
-    "back-solved-rock-factor-cunningham": 0.68801,
-    "back-solved-rock-factor-measured-index": 0.70227
+    "size-curve": 0.53111,
+    "mean-of-measured-curves": 0.58192,
+    "back-solved-rock-factor-cunningham": 0.6874,
+    "back-solved-rock-factor-measured-index": 0.70144
    },
    "crps": {
-    "size-curve": 0.40955,
-    "mean-of-measured-curves": 0.43258,
-    "back-solved-rock-factor-cunningham": 0.51754,
-    "back-solved-rock-factor-measured-index": 0.53527
+    "size-curve": 0.40937,
+    "mean-of-measured-curves": 0.43249,
+    "back-solved-rock-factor-cunningham": 0.51706,
+    "back-solved-rock-factor-measured-index": 0.53452
    },
    "coverage": 0.755
   },
@@ -671,18 +703,18 @@
    "one_share_scored_before": true,
    "design_filled": false,
    "error": {
-    "size-curve": 0.42946,
-    "mean-of-measured-curves": 0.32324,
-    "back-solved-rock-factor-cunningham": 0.39544,
-    "back-solved-rock-factor-measured-index": 0.5123
+    "size-curve": 0.42987,
+    "mean-of-measured-curves": 0.32403,
+    "back-solved-rock-factor-cunningham": 0.39712,
+    "back-solved-rock-factor-measured-index": 0.51404
    },
    "crps": {
-    "size-curve": 0.32558,
-    "mean-of-measured-curves": 0.24814,
-    "back-solved-rock-factor-cunningham": 0.27925,
-    "back-solved-rock-factor-measured-index": 0.36493
+    "size-curve": 0.32586,
+    "mean-of-measured-curves": 0.24868,
+    "back-solved-rock-factor-cunningham": 0.28032,
+    "back-solved-rock-factor-measured-index": 0.36606
    },
-   "coverage": 0.715
+   "coverage": 0.719
   },
   {
    "site": "chouf-amar",
@@ -902,11 +934,18 @@
     "id": "one-curve",
     "what": "one measured curve",
     "sites": 19,
+    "error": {
+     "size-curve": 0.34552,
+     "mean-of-measured-curves": 0.37025,
+     "back-solved-rock-factor-cunningham": 0.40135,
+     "back-solved-rock-factor-measured-index": 0.35709,
+     "mean-rock-factor": 0.3474
+    },
     "crps": {
-     "size-curve": 0.2562,
-     "mean-of-measured-curves": 0.2763,
-     "back-solved-rock-factor-cunningham": 0.29099,
-     "back-solved-rock-factor-measured-index": 0.26587
+     "size-curve": 0.25617,
+     "mean-of-measured-curves": 0.27627,
+     "back-solved-rock-factor-cunningham": 0.29106,
+     "back-solved-rock-factor-measured-index": 0.26591
     },
     "coverage": 0.845
    },
@@ -914,23 +953,37 @@
     "id": "two-curves",
     "what": "two measured curves",
     "sites": 13,
-    "crps": {
-     "size-curve": 0.21953,
-     "mean-of-measured-curves": 0.23011,
-     "back-solved-rock-factor-cunningham": 0.29115,
-     "back-solved-rock-factor-measured-index": 0.25482
+    "error": {
+     "size-curve": 0.298,
+     "mean-of-measured-curves": 0.30012,
+     "back-solved-rock-factor-cunningham": 0.39498,
+     "back-solved-rock-factor-measured-index": 0.33808,
+     "mean-rock-factor": 0.30309
     },
-    "coverage": 0.852
+    "crps": {
+     "size-curve": 0.2196,
+     "mean-of-measured-curves": 0.23012,
+     "back-solved-rock-factor-cunningham": 0.29127,
+     "back-solved-rock-factor-measured-index": 0.255
+    },
+    "coverage": 0.85
    },
    {
     "id": "three-curves",
     "what": "three measured curves",
     "sites": 13,
+    "error": {
+     "size-curve": 0.28193,
+     "mean-of-measured-curves": 0.27524,
+     "back-solved-rock-factor-cunningham": 0.36871,
+     "back-solved-rock-factor-measured-index": 0.31907,
+     "mean-rock-factor": 0.27727
+    },
     "crps": {
      "size-curve": 0.21097,
      "mean-of-measured-curves": 0.21266,
-     "back-solved-rock-factor-cunningham": 0.27273,
-     "back-solved-rock-factor-measured-index": 0.24116
+     "back-solved-rock-factor-cunningham": 0.27275,
+     "back-solved-rock-factor-measured-index": 0.2412
     },
     "coverage": 0.845
    },
@@ -938,35 +991,56 @@
     "id": "not-opened",
     "what": "the mines of which nothing had been scored",
     "sites": 12,
-    "crps": {
-     "size-curve": 0.20782,
-     "mean-of-measured-curves": 0.22182,
-     "back-solved-rock-factor-cunningham": 0.25738,
-     "back-solved-rock-factor-measured-index": 0.22315
+    "error": {
+     "size-curve": 0.28482,
+     "mean-of-measured-curves": 0.29582,
+     "back-solved-rock-factor-cunningham": 0.34942,
+     "back-solved-rock-factor-measured-index": 0.29512,
+     "mean-rock-factor": 0.27852
     },
-    "coverage": 0.884
+    "crps": {
+     "size-curve": 0.20781,
+     "mean-of-measured-curves": 0.22176,
+     "back-solved-rock-factor-cunningham": 0.25738,
+     "back-solved-rock-factor-measured-index": 0.22316
+    },
+    "coverage": 0.883
    },
    {
     "id": "one-share-before",
     "what": "the mines of which one share per blast had been scored the same day",
     "sites": 7,
-    "crps": {
-     "size-curve": 0.31274,
-     "mean-of-measured-curves": 0.32635,
-     "back-solved-rock-factor-cunningham": 0.33316,
-     "back-solved-rock-factor-measured-index": 0.32572
+    "error": {
+     "size-curve": 0.41456,
+     "mean-of-measured-curves": 0.44337,
+     "back-solved-rock-factor-cunningham": 0.46528,
+     "back-solved-rock-factor-measured-index": 0.44763,
+     "mean-rock-factor": 0.42607
     },
-    "coverage": 0.761
+    "crps": {
+     "size-curve": 0.31278,
+     "mean-of-measured-curves": 0.32643,
+     "back-solved-rock-factor-cunningham": 0.33331,
+     "back-solved-rock-factor-measured-index": 0.32588
+    },
+    "coverage": 0.762
    },
    {
     "id": "design-printed",
     "what": "the mines whose design is printed whole",
     "sites": 13,
+    "error": {
+     "size-curve": 0.34001,
+     "mean-of-measured-curves": 0.35293,
+     "back-solved-rock-factor-cunningham": 0.39364,
+     "back-solved-rock-factor-measured-index": 0.35529,
+     "mean-rock-factor": 0.34319
+    },
     "crps": {
-     "size-curve": 0.2526,
-     "mean-of-measured-curves": 0.26518,
-     "back-solved-rock-factor-cunningham": 0.28399,
-     "back-solved-rock-factor-measured-index": 0.26276
+     "size-curve": 0.25262,
+     "mean-of-measured-curves": 0.26522,
+     "back-solved-rock-factor-cunningham": 0.28407,
+     "back-solved-rock-factor-measured-index": 0.26285
     },
     "coverage": 0.821
    },
@@ -974,13 +1048,176 @@
     "id": "design-filled",
     "what": "the mines with a filled input",
     "sites": 6,
-    "crps": {
-     "size-curve": 0.2332,
-     "mean-of-measured-curves": 0.24982,
-     "back-solved-rock-factor-cunningham": 0.28813,
-     "back-solved-rock-factor-measured-index": 0.25699
+    "error": {
+     "size-curve": 0.31662,
+     "mean-of-measured-curves": 0.34422,
+     "back-solved-rock-factor-cunningham": 0.38879,
+     "back-solved-rock-factor-measured-index": 0.34268,
+     "mean-rock-factor": 0.31053
     },
-    "coverage": 0.878
+    "crps": {
+     "size-curve": 0.23317,
+     "mean-of-measured-curves": 0.2497,
+     "back-solved-rock-factor-cunningham": 0.28813,
+     "back-solved-rock-factor-measured-index": 0.25701
+    },
+    "coverage": 0.876
+   }
+  ],
+  "fourth_practice": {
+   "id": "mean-rock-factor",
+   "what": "the rock factor solved from the measured blasts with the mean shape of their curves, named in the declaration for its size alone and scored here as a distribution",
+   "coverage": 0.903,
+   "comparisons": [
+    {
+     "id": "whole",
+     "score": "crps",
+     "crps": {
+      "size-curve": 0.24648,
+      "mean-rock-factor": 0.24854
+     },
+     "difference": -0.00206,
+     "interval": [
+      -0.01182,
+      0.00785
+     ],
+     "interval_by_paper": [
+      -0.01111,
+      0.00641
+     ],
+     "lower_at": 10,
+     "sites": 19
+    },
+    {
+     "id": "coarse",
+     "score": "crps",
+     "crps": {
+      "size-curve": 0.20594,
+      "mean-rock-factor": 0.20889
+     },
+     "difference": -0.00295,
+     "interval": [
+      -0.01407,
+      0.00873
+     ],
+     "interval_by_paper": [
+      -0.01324,
+      0.00571
+     ],
+     "lower_at": 8,
+     "sites": 16
+    }
+   ],
+   "where_the_method_was_chosen": {
+    "id": "whole",
+    "score": "crps",
+    "crps": {
+     "size-curve": 0.21491,
+     "mean-rock-factor": 0.24025
+    },
+    "difference": -0.02534,
+    "interval": [
+     -0.03433,
+     -0.01673
+    ],
+    "interval_by_paper": [
+     -0.03472,
+     -0.0161
+    ],
+    "lower_at": 43,
+    "sites": 61
+   }
+  },
+  "bounds_below_zero": [
+   {
+    "claim": "predictive",
+    "method": "mean-of-measured-curves",
+    "seeds": 40,
+    "below_zero": {
+     "mines": 40,
+     "clusters": 13,
+     "papers": 26
+    }
+   },
+   {
+    "claim": "predictive",
+    "method": "back-solved-rock-factor-cunningham",
+    "seeds": 40,
+    "below_zero": {
+     "mines": 40,
+     "clusters": 40,
+     "papers": 40
+    }
+   },
+   {
+    "claim": "predictive",
+    "method": "back-solved-rock-factor-measured-index",
+    "seeds": 40,
+    "below_zero": {
+     "mines": 40,
+     "clusters": 40,
+     "papers": 40
+    }
+   },
+   {
+    "claim": "size",
+    "method": "mean-of-measured-curves",
+    "seeds": 40,
+    "below_zero": {
+     "mines": 0,
+     "clusters": 0,
+     "papers": 0
+    }
+   },
+   {
+    "claim": "size",
+    "method": "back-solved-rock-factor-cunningham",
+    "seeds": 40,
+    "below_zero": {
+     "mines": 40,
+     "clusters": 40,
+     "papers": 40
+    }
+   },
+   {
+    "claim": "size",
+    "method": "back-solved-rock-factor-measured-index",
+    "seeds": 40,
+    "below_zero": {
+     "mines": 0,
+     "clusters": 20,
+     "papers": 32
+    }
+   },
+   {
+    "claim": "coarse-end",
+    "method": "mean-of-measured-curves",
+    "seeds": 40,
+    "below_zero": {
+     "mines": 40,
+     "clusters": 40,
+     "papers": 40
+    }
+   },
+   {
+    "claim": "coarse-end",
+    "method": "back-solved-rock-factor-cunningham",
+    "seeds": 40,
+    "below_zero": {
+     "mines": 40,
+     "clusters": 40,
+     "papers": 40
+    }
+   },
+   {
+    "claim": "coarse-end",
+    "method": "back-solved-rock-factor-measured-index",
+    "seeds": 40,
+    "below_zero": {
+     "mines": 40,
+     "clusters": 40,
+     "papers": 40
+    }
    }
   ],
   "ends": [
@@ -995,14 +1232,14 @@
       "score": "crps",
       "method": "mean-of-measured-curves",
       "rule": "interval below zero",
-      "difference": 0.00251,
+      "difference": 0.00243,
       "interval": [
-       -0.02668,
-       0.04396
+       -0.02669,
+       0.04372
       ],
       "interval_by_paper": [
-       -0.02709,
-       0.04533
+       -0.0271,
+       0.04509
       ],
       "lower_at": 10,
       "sites": 14,
@@ -1012,14 +1249,14 @@
       "score": "crps",
       "method": "back-solved-rock-factor-cunningham",
       "rule": "interval below zero",
-      "difference": -0.11154,
+      "difference": -0.11164,
       "interval": [
-       -0.23652,
-       0.01132
+       -0.23653,
+       0.01102
       ],
       "interval_by_paper": [
        -0.24035,
-       0.02164
+       0.02143
       ],
       "lower_at": 7,
       "sites": 14,
@@ -1029,14 +1266,14 @@
       "score": "crps",
       "method": "back-solved-rock-factor-measured-index",
       "rule": "interval below zero",
-      "difference": -0.01201,
+      "difference": -0.01235,
       "interval": [
-       -0.03302,
-       0.00767
+       -0.03344,
+       0.0074
       ],
       "interval_by_paper": [
-       -0.03153,
-       0.00888
+       -0.03187,
+       0.00857
       ],
       "lower_at": 8,
       "sites": 14,
@@ -1056,16 +1293,16 @@
       "score": "crps",
       "method": "mean-of-measured-curves",
       "rule": "interval below zero",
-      "difference": -0.02061,
+      "difference": -0.02055,
       "interval": [
-       -0.03645,
-       -0.00588
+       -0.0364,
+       -0.00581
       ],
       "interval_by_paper": [
-       -0.03721,
-       -0.00456
+       -0.0372,
+       -0.00447
       ],
-      "lower_at": 12,
+      "lower_at": 11,
       "sites": 19,
       "holds": true
      },
@@ -1073,14 +1310,14 @@
       "score": "crps",
       "method": "back-solved-rock-factor-cunningham",
       "rule": "interval below zero",
-      "difference": -0.01283,
+      "difference": -0.01284,
       "interval": [
        -0.03016,
-       0.00386
+       0.0039
       ],
       "interval_by_paper": [
-       -0.02793,
-       0.00177
+       -0.02794,
+       0.00179
       ],
       "lower_at": 10,
       "sites": 19,
@@ -1090,14 +1327,14 @@
       "score": "crps",
       "method": "back-solved-rock-factor-measured-index",
       "rule": "interval below zero",
-      "difference": -0.00382,
+      "difference": -0.00381,
       "interval": [
-       -0.01821,
-       0.0105
+       -0.0182,
+       0.01052
       ],
       "interval_by_paper": [
        -0.01597,
-       0.00759
+       0.00761
       ],
       "lower_at": 9,
       "sites": 19,
@@ -1116,14 +1353,14 @@
       "score": "crps",
       "method": "mean-of-measured-curves",
       "rule": "interval below zero",
-      "difference": -0.01637,
+      "difference": -0.01639,
       "interval": [
-       -0.03058,
-       -0.00295
+       -0.0306,
+       -0.00299
       ],
       "interval_by_paper": [
-       -0.02901,
-       -0.00367
+       -0.02902,
+       -0.00371
       ],
       "lower_at": 10,
       "sites": 16,
@@ -1133,13 +1370,13 @@
       "score": "crps",
       "method": "back-solved-rock-factor-cunningham",
       "rule": "interval below zero",
-      "difference": -0.03353,
+      "difference": -0.03361,
       "interval": [
-       -0.04541,
-       -0.02203
+       -0.04551,
+       -0.02206
       ],
       "interval_by_paper": [
-       -0.04589,
+       -0.04601,
        -0.02107
       ],
       "lower_at": 15,
@@ -1150,13 +1387,13 @@
       "score": "crps",
       "method": "back-solved-rock-factor-measured-index",
       "rule": "interval below zero",
-      "difference": -0.03266,
+      "difference": -0.03259,
       "interval": [
-       -0.06489,
+       -0.06468,
        -0.00615
       ],
       "interval_by_paper": [
-       -0.06337,
+       -0.06325,
        -0.00459
       ],
       "lower_at": 11,

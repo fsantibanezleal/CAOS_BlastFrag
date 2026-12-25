@@ -179,8 +179,9 @@ p.size_m(0.8), p.interval_90_m(0.8), p.chance(0.8, 0.80)
 ```
 
 A crusher asks for the 80 or 90 percent size, not for the mean. `predict_curve` reads the curves a mine has measured and gives any percent from 10 to 90 of the next pile, with its interval and the chance of meeting a size. A test declared
-before scoring, on 19 mines nothing here had learned from, supports that distribution over the whole curve and at 80 and 90 percent after one to three curves, against the mean of the measured curves and two rock factors
-solved from them. **It does not support that the size itself is closer**, and a fourth practice scored after the test, that rock factor with the mean measured shape, is level with the method at those mines. See
+before scoring, on 19 mines nothing here had learned from, supports that distribution after one to three curves, against the mean of the measured curves and two rock factors
+solved from them: clearly at 80 and 90 percent, narrowly over the whole curve, where it is better at 12 of the 19 mines and the support does not hold with papers resampled in place of mines. Its 90 percent interval held 84 percent of the blasts, and all 19 mines
+measure with photographs. **The test does not support that the size itself is closer**, and a fourth practice scored after it, that rock factor with the mean measured shape, is level with the method at those mines. See
 [the method page](docs/methods/23_whole-size-curve.md). `blasts_from_partial_dimensions` builds the blasts of a mine whose burden, spacing or bench height nobody wrote down.
 
 ## The benchmark arms on the external sites (0.11.0)

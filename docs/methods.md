@@ -54,8 +54,8 @@ the model fails, and records anything the source did not print.
     that measures only the percent over its crusher's or its loader's size. A declared test on 20 unseen mines supports the predicted share
     against both usual practices and refutes the interval as it was tested.
 23. [The whole size curve of the next blast](methods/23_whole-size-curve.md), a method of this package: any percent from 10 to 90 of the next pile, with its uncertainty,
-    for a mine that measured one to three curves. A declared test on 19 unseen mines supports the distribution, over the curve and at its coarse end, against three usual practices, and does not support a closer size; a
-    fourth practice scored afterwards is level with it at those mines.
+    for a mine that measured one to three curves. A declared test on 19 unseen mines supports the distribution against three usual practices, at its coarse end and, narrowly and not with papers resampled, over the curve; it does not
+    support a closer size. A fourth practice scored afterwards is level with it at those mines.
 
 ## The ladder at a glance
 

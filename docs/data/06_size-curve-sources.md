@@ -3,8 +3,8 @@
 The declared test of [the whole size curve of the next blast](../methods/23_whole-size-curve.md) was run on 125 measured blasts of 19 mines and quarries, read from the papers below. Their rows are not in
 the package, because several print no licence that allows it; `blastfrag/data/curve_test.json` has the scores mine by mine and no measured size.
 
-**What was read.** Surface blasts with a powder factor, or a charge that gives one, one more input of the design, and a measured curve with two or more printed points between 5 and 98 percent, three blasts or more per mine.
-A size computed with a formula stayed out. None of these mines is among the 139 [the prior](04_mine-hypotheses-sources.md) was learned from, nor among the 61 whose curves gave the two spreads.
+**What was read.** Surface blasts with a powder factor, or a charge that gives one, one more input of the design, and a measured curve with two or more printed points between 5 and 98 percent, the 50 and 80 percent sizes among them, three blasts or more per mine, holes of 38 mm or more where the diameter is printed.
+A size computed with a formula stayed out. The list was closed before scoring, with the reason of every file that stayed out. None of these mines is among the 139 [the prior](04_mine-hypotheses-sources.md) was learned from, nor among the 61 whose curves gave the two spreads.
 
 | Paper | Mine: country, family, blasts used |
 |---|---|

@@ -1,10 +1,12 @@
 """Blasts whose paper, or whose log, leaves out the burden, the spacing or the bench height.
 
 :class:`~blastfrag.minehypotheses.MineHypotheses` needs a design term, and that needs the three lengths. When
-one is missing it is filled here with one number for the whole mine, from the usual ratios of 139 mines and
-quarries, so it moves the level of the design term and nothing between two blasts. The blast carries the
-names of what was filled: the method then uses the number in the design term only and never takes it for a
-printed input.
+one is missing it is filled here from the usual ratios of 139 mines and quarries (101 to 107 of them for the
+diameter, the stemming and the burden in metres). A burden or a bench height is filled with one number for the
+mine and a spacing follows the burden of its blast. Where no blast gives a length and the others are the same
+in every blast, the filled one moves the level of the design term and nothing between two blasts. The blast
+carries the names of what was filled: the method then uses the number in the design term only and never takes
+it for a printed input.
 
 At 54 mines whose lengths are known, hiding the bench height changed the score of the predicted size curve
 from 0.2153 to 0.2151 (continuous ranked probability score of the logarithm of the size), and hiding the
@@ -33,10 +35,21 @@ USUAL: dict[str, float] = {
 """The median over the mines of the median of each mine."""
 
 _LENGTHS = ("burden_m", "spacing_m", "bench_height_m", "hole_diameter_mm", "stemming_m")
+#: The diameters of blast holes, in millimetres. The mines the ratios come from drill 38 mm or more.
+_HOLES_MM = (20.0, 500.0)
 
 
-def _given(value: float | None) -> bool:
-    return value is not None and math.isfinite(value) and value > 0
+def _given(design: Mapping[str, object], key: str) -> float | None:
+    """The length a design gives; ``None`` when it is absent, ``None`` or NaN, the blank of a table."""
+    value = design.get(key)
+    if value is None or math.isnan(value):
+        return None
+    if not (math.isfinite(value) and value > 0):
+        raise ValueError(f"{key} must be a positive number, or None where nobody printed it, got {value!r}")
+    if key == "hole_diameter_mm" and not _HOLES_MM[0] <= value <= _HOLES_MM[1]:
+        low, high = _HOLES_MM
+        raise ValueError(f"{key} is a diameter in millimetres, {low:g} to {high:g}, got {value!r}")
+    return float(value)
 
 
 def _mine_burden(typical: Mapping[str, float | None]) -> float:
@@ -57,10 +70,11 @@ def blasts_from_partial_dimensions(designs: Sequence[Mapping[str, object]]) -> l
     """The blasts of ONE mine from whatever lengths each one gives, in order.
 
     Each design is a mapping with the arguments of :func:`~blastfrag.minehypotheses.blast_from_dimensions`.
-    ``powder_factor_kg_m3`` is required; ``burden_m``, ``spacing_m`` and ``bench_height_m`` may be missing or
-    ``None``, as long as the mine gives one of them or a hole diameter. Pass the measured blasts and the ones
-    to predict together: a missing number is filled once for all of them. What was filled is named in
-    ``blast.meta["imputed"]``.
+    ``powder_factor_kg_m3`` is required; ``burden_m``, ``spacing_m`` and ``bench_height_m`` may be missing,
+    ``None`` or NaN, as long as the mine gives one of them or a hole diameter. Any other value that is not a
+    positive number is refused. Pass the measured blasts and the ones to predict together: a missing burden or
+    bench height is one number for all of them, a missing spacing follows the burden of its blast. What was
+    filled is named in ``blast.meta["imputed"]``.
 
     >>> shot, plan = blasts_from_partial_dimensions([
     ...     {"blast_id": "1", "powder_factor_kg_m3": 0.30, "hole_diameter_mm": 102},
@@ -71,21 +85,22 @@ def blasts_from_partial_dimensions(designs: Sequence[Mapping[str, object]]) -> l
     designs = [dict(d) for d in designs]
     if not designs:
         return []
-    known = {k: [float(d[k]) for d in designs if _given(d.get(k))] for k in _LENGTHS}
+    given = [{k: _given(d, k) for k in _LENGTHS} for d in designs]
+    known = {k: [g[k] for g in given if g[k] is not None] for k in _LENGTHS}
     typical = {k: median(v) if v else None for k, v in known.items()}
     if not any(typical[k] for k in _LENGTHS[:4]):
         raise ValueError("a mine needs its burden, its spacing, its bench height or its hole diameter")
     burden = _mine_burden(typical)
     bench = typical["bench_height_m"] or USUAL["bench height over burden"] * burden
     out = []
-    for i, d in enumerate(designs):
-        b, s, h = (d.get(k) if _given(d.get(k)) else None for k in _LENGTHS[:3])
+    for i, (d, g) in enumerate(zip(designs, given)):
+        b, s, h = (g[k] for k in _LENGTHS[:3])
         filled = [] if b else ["burden", "B_over_D", "T_over_B"]
         filled += [] if b and s else ["S_over_B"]
         filled += [] if b and h else ["H_over_B"]
         width = b or burden
         blast = blast_from_dimensions(**{
-            "blast_id": str(i + 1), **d, "burden_m": width,
+            "blast_id": str(i + 1), **d, **g, "burden_m": width,
             "spacing_m": s or USUAL["spacing over burden"] * width, "bench_height_m": h or bench,
         })
         out.append(replace(blast, meta={**blast.meta, "imputed": tuple(filled)}) if filled else blast)

@@ -7,17 +7,19 @@ and 90 percent, the size it passes is::
 
 ``ln x50`` is the answer of :class:`~blastfrag.minehypotheses.MineHypotheses`, unchanged. A Rosin-Rammler
 curve has one spread; a photographed pile has two, one above its mean size and one under it, because no
-single line follows both its blocks and its fines. Each spread of a mine is drawn around the mean of 61 other
-mines, so the ``k`` curves a mine measured move it by ``k b2 / (k b2 + w2)`` of what they show, with ``b2``
-the variance of the spread between mines and ``w2`` between the blasts of one. What they leave unknown stays
-in the answer::
+single line follows both its blocks and its fines. Each spread of a mine is drawn around the mean of the other
+mines (61 above the mean size, 55 under it), so the ``k`` curves a mine measured move it by
+``k b2 / (k b2 + w2)`` of what they show, with ``b2`` the variance of the spread between mines and ``w2``
+between the blasts of one. What they leave unknown stays in the answer, never under 1e-4::
 
     var ln x_p = var ln x50 + g^2 (w2 + b2 w2 / (k b2 + w2)) + 2 g c
 
 A test declared before scoring, on 19 mines neither the prior nor the spreads had seen
-(:func:`load_curve_test`), supports this distribution over the whole curve and at the 80 and 90 percent sizes
-alone, after one to three measured curves. It does not support that the size itself is closer than that of the
-usual practices.
+(:func:`load_curve_test`), supports this distribution against three usual practices, narrowly over the whole
+curve and clearly at the 80 and 90 percent sizes, after one to three measured curves. With papers resampled in
+place of mines the whole curve is not supported. Nor is it supported that the size itself is closer. A fourth
+practice, the rock factor solved from the measured blasts with the mean shape of their curves, scored as a
+distribution after the test, is level with the method at those mines.
 """
 
 from __future__ import annotations
@@ -41,7 +43,7 @@ __all__ = [
 
 
 class Spread(NamedTuple):
-    """How one side of the curve spreads over the mines: four moments of 61 of them."""
+    """How one side of the curve spreads over the mines: four moments of 61 of them, 55 on the fine side."""
 
     mean: float
     between: float
@@ -65,6 +67,8 @@ lies between the first and the last."""
 _READ = (0.05, 0.98)
 _LN2 = math.log(2.0)
 _FLOOR = 1e-4
+#: How far, in ln x, the ``x50_m`` of a blast may lie from the size its own curve gives at half the pile.
+_SAME = 0.05
 
 
 def _position(share: float) -> float:
@@ -132,6 +136,11 @@ def _points(blast: Blast, curve: Mapping[float, float]) -> tuple[np.ndarray, np.
         raise ValueError(f"{blast.blast_id}: the sizes of a curve are positive numbers of metres")
     points = {p: x for p, x in curve.items() if _READ[0] <= p <= _READ[1]}
     if blast.x50_m is not None:
+        if abs(math.log(points.get(0.5, blast.x50_m) / blast.x50_m)) > _SAME:
+            raise ValueError(
+                f"{blast.blast_id}: x50_m is {blast.x50_m:g} m and its curve gives {points[0.5]:g} m at half "
+                "the pile; give the blast one of the two"
+            )
         points[0.5] = blast.x50_m
     if len(points) < 2:
         low, high = _READ
@@ -176,10 +185,12 @@ def predict_curve(
     """Predict the size curve of the next blasts of one mine.
 
     ``measured`` holds the blasts of the same mine whose curve is known, each as ``(blast, {share: size})``
-    with the share passing between 0 and 1 and the size in metres. A curve needs two points between 5 and 98
-    percent and has to enclose half the pile, unless the blast carries its ``x50_m``. ``deposit``, ``country``
-    and ``model`` are those of :class:`~blastfrag.minehypotheses.MineHypotheses`. For a design with a length
-    nobody printed see :func:`~blastfrag.partial.blasts_from_partial_dimensions`.
+    with the share passing between 0 and 1 and the size in metres. Points under 5 and over 98 percent are
+    left out; a curve needs two others and has to enclose half the pile, unless the blast carries its
+    ``x50_m``. Where it carries one, that is its mean size, and a curve that says another at half the pile is
+    refused. All the blasts are of one mine; name it in ``site`` and a blast of another is refused too.
+    ``deposit``, ``country`` and ``model`` are those of :class:`~blastfrag.minehypotheses.MineHypotheses`. For
+    a design with a length nobody printed see :func:`~blastfrag.partial.blasts_from_partial_dimensions`.
 
     >>> from blastfrag import blast_from_dimensions, predict_curve
     >>> pattern = dict(burden_m=5, spacing_m=5.8, bench_height_m=10)
@@ -217,8 +228,12 @@ def _test_text() -> str:
 def load_curve_test() -> dict[str, object]:
     """What the declared test of 2026-12-25 found on 19 unseen mines, as data: a fresh dict on every call.
 
-    ``claims`` holds the three claims, each with its outcome, its outcome with papers resampled and every
-    comparison with its interval; ``error``, ``crps`` and ``coverage`` hold every method by share; ``by_site``
-    has every mine. Errors and scores are of the natural logarithm of the size.
+    ``claims`` holds the three claims, each with its outcome, its outcome with papers resampled (the two
+    papers of one author are one cluster, 17 in all) and every comparison with its interval; ``error`` holds
+    eight methods by share, ``crps`` and ``coverage`` the four that state a distribution; ``by_site`` has
+    every mine. ``first_run`` keeps what the first run gave, where the mean size of six blasts was not read as
+    the declaration says. ``after_the_test`` holds what was asked once the outcomes were known, the fourth
+    practice among it, which is level with the method. Errors and scores are of the natural logarithm of the
+    size.
     """
     return json.loads(_test_text())

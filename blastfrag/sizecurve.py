@@ -19,8 +19,8 @@ A test declared before scoring, on 19 mines neither the prior nor the spreads ha
 curve and clearly at the 80 and 90 percent sizes, after one to three measured curves. With papers resampled in
 place of mines the whole curve is not supported. Nor is it supported that the size itself is closer. A fourth
 practice, the rock factor solved from the measured blasts with the mean shape of their curves, scored as a
-distribution after the test, is level with the method at those mines, and it scored better at four quarries
-that sieved their fines.
+distribution after the test, is level with the method at those mines, and its sizes came closer at four
+quarries that sieved their fines.
 """
 
 from __future__ import annotations
@@ -234,7 +234,8 @@ def load_curve_test() -> dict[str, object]:
     eight methods by share, ``crps`` and ``coverage`` the four that state a distribution; ``by_site`` has
     every mine. ``first_run`` keeps what the first run gave, where the mean size of six blasts was not read as
     the declaration says. ``after_the_test`` holds what was asked once the outcomes were known, the fourth
-    practice among it, which is level with the method there and ahead of it at four quarries that sieved their
-    fines (``at_sieved_quarries``). Errors and scores are of the natural logarithm of the size.
+    practice among it, which is level with the method there and gave closer sizes at four quarries that sieved
+    their fines (``at_sieved_quarries``, where the width of each practice is the scatter of its errors inside
+    the other three quarries). Errors and scores are of the natural logarithm of the size.
     """
     return json.loads(_test_text())

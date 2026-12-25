@@ -11,3 +11,4 @@ the portable form fitted arms are exported in.
    three numeric details that make a browser port agree to the last bit.
 4. [The sources of the mine hypotheses' prior](data/04_mine-hypotheses-sources.md), the papers and theses whose 1,058
    blasts of 139 sites it was learned from; only what was learned ships.
+5. [The sources of the test of the share passing one size](data/05_share-passing-sources.md), the 20 papers behind it.
